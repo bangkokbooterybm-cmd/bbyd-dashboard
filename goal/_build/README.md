@@ -9,7 +9,7 @@ Refresh (every 3 days, scheduled):
    demand.xlsx (1GI-TUQoQc3p5bHVmA_CsLvz_Ae23mSpdJWxJCO1cQIQ).
    A small sheet (demand) comes back inline instead of as a tool-results file: save it with
    `python3 -I goal/_build/extract_inline.py <fileId> <xlsxDir>/demand.xlsx`. Never skip a sheet.
-2. Save the artifact db (collections config, monthly, stock, pos, team, sync, passport) with ArtifactData out_dir into a folder.
+2. Save the artifact db (collections config, monthly, stock, pos, team, sync, passport, storevisit, auditm) with ArtifactData out_dir into a folder.
 3. `npm i xlsx@0.18.5` then `node goal/_build/run.js <xlsxDir> <dbDir> <password>`.
 4. run.js must not print "WARNING not refreshed". Write `_out/sync_*.json` back to the artifact db (collection `sync`),
    then commit `goal/index.html` only.
@@ -32,3 +32,15 @@ Drive "BBY Data Update" (id 11jN94wU6n89fwrcxRmyHn_4byKQp1U7e): `Stock\` (1iQY1o
   and that pieces = unique lots, runs the same parseStock/parsePOS as the Settings upload, and writes `stock/<date>`, `stock/wh-<date>`, `pos/<cutDate>` into `<dbDir>` and `_out/db/`.
   Exit 2 / "ERROR" = check failed: keep the old stock/pos, publish the rest and report it. Write `_out/db/**` back with ArtifactData `set` BEFORE `node run.js` rebuilds the snapshot (or rerun run.js).
 - Never read Stock / Sales Cut from the Data Update folder on the computer.
+
+## Store Visit form (added 30 Nov 2026, published 4 Dec 2026)
+- Also export `storevisit.xlsx` (1Gg5E6WeayQaq9avdxAjLmPIfVHUOpOuXkHDT370EAOc); staff.xlsx is needed to match employee codes.
+- Counted from 1 Dec 2026 into artifact db collection `storevisit` (one doc per month); the page merges it with `sync/audit`.
+- Include collection `storevisit` when saving the db in step 2 and when writing `_out/storevisit_*.json` back.
+- Form Supervisor names are mapped in proc.js `SV_SUP`.
+
+## Old evaluation sheet stored per month (since 4 Dec 2026)
+- `sync/audit` passed the 262,144-byte document limit on 27 Nov 2026 and stopped updating.
+- run.js now writes the parsed audit sheet as `auditm/<YYYY-MM>` (one doc per month, `_out/auditm_*.json`) and `sync/audit` as an empty stub.
+- Write back `_out/sync_*.json`, `_out/auditm_*.json` and `_out/storevisit_*.json`. Never write the full audit into `sync/audit` again.
+- Save collections `auditm` and `storevisit` in step 2, or the snapshot shows no Visit/Audit data.
