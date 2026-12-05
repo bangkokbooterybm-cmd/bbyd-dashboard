@@ -41,6 +41,7 @@ var GSProc = (function () {
   // Free-text branch names in the evaluation sheet -> branch codes
   function branchCode(raw) {
     var s = norm(raw).toLowerCase(); if (!s) return null;
+    var up = s.toUpperCase(); if (MAIN[up] || BRANCH_SCOPE[up]) return up; // already a branch code
     var has = function (k) { return s.indexOf(k) >= 0; };
     var ev = has('event') || has('อีเว้น') || has('fair');
     if (has('paragon') || has('พารากอน')) return has('men') ? 'PRGM' : 'PRGL';
@@ -181,6 +182,147 @@ var GSProc = (function () {
     diag.visits = visits.length;
     visits.forEach(function (v) { (v.notes || []).forEach(function (n) { if (n.sc === undefined) delete n.sc; }); });
     return { audits: audits, visits: visits, logs: logs, diag: diag };
+  }
+
+  /* ---------- Store Visit form (one form for checklist, floor score, coaching, assessment; counted from 1 Dec 2026) ---------- */
+  var SV_START = '2026-12-01';
+  var SV_SUP = { aow: 'คุณโอ๋', a: 'คุณเอ', milk: 'คุณมิ้ว' }; // names in the form's Supervisor list -> names used on the board
+  function formSup(name) { var n = norm(name), m = n.match(/^sup\.?\s*(.+)$/i), k = m && m[1].replace(/\s+/g, '').toLowerCase(); return (k && SV_SUP[k]) || supName(n); }
+  function svDate(v) { // this export writes day/month/year when a cell is text, unlike the older sheets
+    var m = typeof v === 'string' && v.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (!m) return toDate(v);
+    var y = +m[3]; if (y > 2400) y -= 543; return new Date(y, +m[2] - 1, +m[1]);
+  }
+  function parseStoreVisit(wb, people) {
+    var t = sheetRows(wb, ['ประทับเวลา', 'ชื่อ Supervisor', '[ประเมิน] ชื่อ SC']);
+    if (!t) throw new Error('ไม่พบชีทที่มีหัวคอลัมน์ "ประทับเวลา", "ชื่อ Supervisor" และ "[ประเมิน] ชื่อ SC"');
+    var clean = function (v) { return norm(v).replace(/\s+/g, ' '); };
+    var h = t.header.map(clean), at = function (r, name) { var i = h.indexOf(name); return i < 0 ? null : r[i]; };
+    var cols = [];
+    h.forEach(function (x, i) { var m = x.match(/^\[ประเมิน (\d+)\] (.*?) \[(.*)\]$/); if (m) cols.push({ i: i, n: +m[1], c: m[2], l: m[3] }); });
+    cols.sort(function (a, b) { return a.n - b.n || a.i - b.i; });
+    var byCode = {};
+    (people || []).forEach(function (p) { if (p.code && (!byCode[p.code] || !p.left)) byCode[p.code] = p.name; });
+    var diag = { sheet: t.name, since: SV_START, total: 0, inYear: 0, audits: 0, visitOnly: 0, otherEvaluator: 0, crossScope: 0, resubmitted: 0, unknownEvaluators: {}, unknownBranches: {}, unknownSC: {}, items: cols.map(function (c) { return { c: c.c, l: c.l }; }) };
+    var bump = function (o, k) { o[k] = (o[k] || 0) + 1; };
+    var audits = [], auditIdx = {}, visitMap = {};
+    t.rows.forEach(function (r) { // rows are in the order they were sent, so a later one overrides
+      if (!r) return;
+      var tsD = svDate(at(r, 'ประทับเวลา'));
+      if (!tsD || ymd(tsD) < SV_START) return;
+      diag.total++;
+      var g = function (name) { return clean(at(r, name)); };
+      var d = svDate(at(r, 'วันที่เข้าสาขา')) || tsD;
+      if (d.getFullYear() !== 2026) return;
+      diag.inYear++;
+      var evName = formSup(g('ชื่อ Supervisor')), scope = scopeOfPerson(evName);
+      if (!scope) { diag.otherEvaluator++; if (evName) bump(diag.unknownEvaluators, evName); return; }
+      var brRaw = g('สาขา'), br = MAIN[brRaw] || BRANCH_SCOPE[brRaw] ? brRaw : branchCode(brRaw);
+      if (!br && brRaw) bump(diag.unknownBranches, brRaw);
+      var bs = scopeOfBranch(br), cross = bs && bs !== scope; if (cross) diag.crossScope++;
+      var lag = Math.max(0, Math.round((new Date(tsD.getFullYear(), tsD.getMonth(), tsD.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5));
+      var notes = [];
+      [['ปัญหาที่พบ', '[เช็คลิสต์] ปัญหาที่พบ'], ['บันทึกการโค้ช', '[โค้ช] บันทึกเพิ่มเติม']].forEach(function (p) { var x = g(p[1]); if (x && !/^(ไม่มี|-)$/.test(x)) notes.push({ f: '', t: (p[0] + ': ' + x).slice(0, 400) }); });
+      var evNotes = [];
+      [['ผลการประเมิน', '[ประเมิน] ผลการประเมิน'], ['บันทึกการประเมิน', '[ประเมิน] บันทึกเพิ่มเติม']].forEach(function (p) { var x = g(p[1]); if (x && !/^(ไม่มี|-)$/.test(x)) evNotes.push({ f: '', t: (p[0] + ': ' + x).slice(0, 400) }); });
+      var label = g('[ประเมิน] ชื่อ SC'), method = g('[ประเมิน] วิธีการประเมิน'), coachMethod = g('[โค้ช] วิธีการโค้ช');
+      var online = /online|ออนไลน์/i.test(method), isAudit = false, sc = '';
+      if (label) {
+        var sp = [];
+        cols.forEach(function (c, k) { var v = clean(r[c.i]); if (/^[0-5]$/.test(v)) sp.push([k, +v]); });
+        if (sp.length) {
+          isAudit = true;
+          var code = label.split('|')[0].trim();
+          sc = byCode[code];
+          if (!sc) { bump(diag.unknownSC, label); sc = label.split(' - ').pop().trim(); }
+          var key = ymd(d) + '|' + sc.replace(/\s+/g, '') + '|' + evName, a = auditIdx[key];
+          if (a) { diag.resubmitted++; var m = {}; a.sp.concat(sp).forEach(function (p) { m[p[0]] = p[1]; }); sp = Object.keys(m).map(function (k) { return [+k, m[k]]; }).sort(function (x, y) { return x[0] - y[0]; }); }
+          else { a = auditIdx[key] = { d: ymd(d), ym: ymd(d).slice(0, 7), sc: sc, ev: evName, scope: scope }; audits.push(a); diag.audits++; }
+          var all = (a.notes || []).concat(evNotes).filter(function (n, i, l) { return l.findIndex(function (o) { return o.t === n.t; }) === i; });
+          Object.assign(a, { br: br, brRaw: br ? undefined : brRaw, avg: Math.round(sp.reduce(function (s, p) { return s + p[1]; }, 0) / sp.length * 100) / 100, n: sp.length, exam: null,
+            online: online || undefined, x: cross ? 1 : undefined, lag: lag, sp: sp, notes: all.length ? all : undefined,
+            note: all.map(function (n) { return n.t; }).join(' / ').slice(0, 240) || undefined });
+        }
+      }
+      if (!isAudit) diag.visitOnly++;
+      // an entry is an on-site visit unless everything in it was done online
+      var atStore = g('[หน้างาน 1] ชื่อ SC') || /^ยังไม่ได้กรอก/.test(g('เช็คลิสต์ร้านของสาขานี้ในวันนี้'));
+      var methods = [method, coachMethod].filter(Boolean), allOnline = methods.length && methods.every(function (x) { return /online|ออนไลน์/i.test(x); });
+      if ((atStore || !allOnline) && (br || brRaw)) {
+        var k = scope + '|' + evName + '|' + (br || brRaw) + '|' + ymd(d);
+        var v = visitMap[k] || (visitMap[k] = { d: ymd(d), ym: ymd(d).slice(0, 7), br: br, brRaw: br ? undefined : brRaw, ev: evName, scope: scope, x: cross ? 1 : undefined, audits: 0 });
+        if (v.lag == null || lag < v.lag) v.lag = lag;
+        notes.concat(evNotes).forEach(function (n) { var tx = n.t.slice(0, 300); v.notes = v.notes || []; if (!v.notes.some(function (o) { return o.t === tx; })) v.notes.push({ f: '', t: tx, sc: isAudit ? sc : undefined }); });
+      }
+    });
+    var visits = Object.keys(visitMap).map(function (k) { return visitMap[k]; });
+    visits.forEach(function (v) { v.audits = audits.filter(function (a) { return !a.online && a.d === v.d && a.ev === v.ev && (a.br || a.brRaw) === (v.br || v.brRaw); }).length; });
+    diag.visits = visits.length;
+    return JSON.parse(JSON.stringify({ audits: audits, visits: visits, diag: diag })); // drops empty fields
+  }
+  /* one database document per month keeps each one far below the size limit */
+  function splitByMonth(r) {
+    var out = {}, get = function (ym) { return out[ym] || (out[ym] = { audits: [], visits: [], diag: { items: r.diag.items } }); };
+    r.audits.forEach(function (a) { get(a.ym).audits.push(a); });
+    r.visits.forEach(function (v) { get(v.ym).visits.push(v); });
+    var last = Object.keys(out).sort().pop(); if (last) out[last].diag = r.diag; // skipped-row report is stored once
+    return out;
+  }
+  /* the old evaluation sheet, one database document per month (the single document grew past the size limit).
+     Scores go in as [itemIndex, score] pairs, the same shape the Store Visit months use, so mergeAudit reads both alike. */
+  function splitAudit(r) {
+    var items = ((r.diag || {}).items || []), out = {};
+    var get = function (ym) { return out[ym] || (out[ym] = { audits: [], visits: [], logs: [], diag: { items: items } }); };
+    var mo = function (x) { return x.ym || String(x.d || '').slice(0, 7) || 'undated'; };
+    (r.audits || []).forEach(function (a) {
+      var o = Object.assign({}, a), sp = [];
+      (a.s || []).forEach(function (v, i) { if (v != null) sp.push([i, v]); });
+      delete o.s; o.sp = sp; get(mo(a)).audits.push(o);
+    });
+    (r.visits || []).forEach(function (v) { get(mo(v)).visits.push(v); });
+    (r.logs || []).forEach(function (l) { get(mo(l)).logs.push(l); });
+    var last = Object.keys(out).sort().pop(); if (last) out[last].diag = r.diag; // the skipped-row report is stored once
+    return out;
+  }
+  /* old evaluation sheet + Store Visit documents -> the one shape the board reads. Inputs are not modified. */
+  function mergeAudit(base, docs) {
+    docs = (docs || []).filter(Boolean);
+    if (!docs.length) return base || null;
+    var b = base || { audits: [], visits: [], logs: [], diag: {} };
+    var items = ((b.diag || {}).items || []).slice(), pos = {};
+    items.forEach(function (x, i) { pos[x.c + '|' + x.l] = i; });
+    var aKey = function (a) { return a.d + '|' + String(a.sc).replace(/\s+/g, '') + '|' + a.ev; };
+    var vKey = function (v) { return v.scope + '|' + v.ev + '|' + (v.br || v.brRaw) + '|' + v.d; };
+    var added = [], addedV = [], addedL = [], stamps = base ? [b.updatedAt] : [];
+    var diag = Object.assign({}, b.diag, { unknownEvaluators: Object.assign({}, (b.diag || {}).unknownEvaluators), unknownBranches: Object.assign({}, (b.diag || {}).unknownBranches), unknownSC: {} });
+    docs.forEach(function (d) {
+      var map = ((d.diag || {}).items || []).map(function (x) { var k = x.c + '|' + x.l; if (pos[k] == null) { pos[k] = items.length; items.push({ c: x.c, l: x.l }); } return pos[k]; });
+      (d.audits || []).forEach(function (a) { added.push({ a: a, map: map }); });
+      addedV = addedV.concat(d.visits || []);
+      addedL = addedL.concat(d.logs || []);
+      ['unknownEvaluators', 'unknownBranches', 'unknownSC'].forEach(function (f) { Object.keys((d.diag || {})[f] || {}).forEach(function (k) { diag[f][k] = (diag[f][k] || 0) + d.diag[f][k]; }); });
+      if (d.updatedAt) stamps.push(d.updatedAt);
+    });
+    diag.items = items;
+    var fresh = added.map(function (x) {
+      var o = Object.assign({}, x.a), s = items.map(function () { return null; });
+      (o.sp || []).forEach(function (p) { if (x.map[p[0]] != null) s[x.map[p[0]]] = p[1]; });
+      delete o.sp; o.s = s; return o;
+    });
+    var replaced = {}; fresh.forEach(function (a) { replaced[aKey(a)] = 1; });
+    var audits = (b.audits || []).filter(function (a) { return !replaced[aKey(a)]; }).concat(fresh);
+    var visits = (b.visits || []).slice(), at = {};
+    visits.forEach(function (v, i) { at[vKey(v)] = i; });
+    addedV.forEach(function (v) {
+      var i = at[vKey(v)];
+      if (i == null) { at[vKey(v)] = visits.length; visits.push(v); return; }
+      var o = visits[i], m = Object.assign({}, o, v);
+      m.audits = audits.filter(function (a) { return !a.online && a.d === v.d && a.ev === v.ev && (a.br || a.brRaw) === (v.br || v.brRaw); }).length;
+      var lags = [o.lag, v.lag].filter(function (x) { return x != null; }); if (lags.length) m.lag = Math.min.apply(null, lags);
+      var notes = (o.notes || []).concat(v.notes || []); if (notes.length) m.notes = notes;
+      visits[i] = m;
+    });
+    return Object.assign({}, b, { audits: audits, visits: visits, logs: (b.logs || []).concat(addedL), diag: diag, updatedAt: stamps.filter(Boolean).length ? Math.min.apply(null, stamps.filter(Boolean)) : undefined });
   }
 
   /* ---------- Product demand sheet ---------- */
@@ -397,7 +539,7 @@ var GSProc = (function () {
     var t = sheetRows(wb, ['ชื่อเล่น', 'สถานะพนักงาน', 'สถานที่ปฏิบัติงาน']);
     if (!t) throw new Error('ไม่พบชีทที่มีหัวคอลัมน์ "ชื่อเล่น", "สถานะพนักงาน", "สถานที่ปฏิบัติงาน"');
     var h = t.header, c = {
-      nick: h.indexOf('ชื่อเล่น'), start: h.indexOf('วันเริ่มงาน'), pos: h.indexOf('ตำแหน่งปัจจุบัน'), loc: h.indexOf('สถานที่ปฏิบัติงาน'),
+      nick: h.indexOf('ชื่อเล่น'), code: h.indexOf('รหัสพนักงาน'), start: h.indexOf('วันเริ่มงาน'), pos: h.indexOf('ตำแหน่งปัจจุบัน'), loc: h.indexOf('สถานที่ปฏิบัติงาน'),
       status: h.indexOf('สถานะพนักงาน'), end: col(h, function (x) { return x.indexOf('สถานะพนักงานสิ้นสุด') === 0; })
     };
     var diag = { total: 0, notSales: [], leftNoDate: [], unknownLoc: {} }, people = [];
@@ -412,6 +554,7 @@ var GSProc = (function () {
       var sd = toDate(r[c.start]), ed = c.end >= 0 ? toDate(r[c.end]) : null;
       if (left && !ed) diag.leftNoDate.push(name); // month decided later from the last sales-form entry
       var o = { name: name, scope: scope, start: sd ? ymd(sd) : null };
+      if (c.code >= 0 && norm(r[c.code])) o.code = norm(r[c.code]);
       if (left) { o.left = true; if (ed) o.end = ymd(ed); }
       people.push(o);
     });
@@ -473,7 +616,7 @@ var GSProc = (function () {
     return { cutDate: day(maxD), fromDate: day(minD), sold: soldArr, grp: nested(grp), sm: nested(sm), val: nested(val), tot: tot, sk: nested(skc), diag: diag };
   }
 
-  return { parseSales: parseSales, parseStaff: parseStaff, salesScope: salesScope, focusFromWorkbook: focusFromWorkbook, MAIN: MAIN, POOL_EXTRA: POOL_EXTRA, parseAudit: parseAudit, parseDemand: parseDemand, parseStock: parseStock, parsePOS: parsePOS, groupOf: groupOf, branchCode: branchCode, scopeOfPerson: scopeOfPerson, scopeOfBranch: scopeOfBranch, focusBase: focusBase };
+  return { parseSales: parseSales, parseStaff: parseStaff, salesScope: salesScope, focusFromWorkbook: focusFromWorkbook, MAIN: MAIN, POOL_EXTRA: POOL_EXTRA, parseAudit: parseAudit, parseStoreVisit: parseStoreVisit, splitByMonth: splitByMonth, splitAudit: splitAudit, mergeAudit: mergeAudit, formSup: formSup, parseDemand: parseDemand, parseStock: parseStock, parsePOS: parsePOS, groupOf: groupOf, branchCode: branchCode, scopeOfPerson: scopeOfPerson, scopeOfBranch: scopeOfBranch, focusBase: focusBase };
 })();
 if (typeof module !== 'undefined') module.exports = GSProc;
 
