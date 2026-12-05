@@ -7,7 +7,7 @@ if(!dataDir||!password||!out){console.error('usage: node snapshot.js <dataDir> <
 const rd=f=>{const j=JSON.parse(fs.readFileSync(f,'utf8'));return j&&j.data&&typeof j.data==='object'&&!Array.isArray(j.data)?j.data:j;};
 const col=c=>{const d=path.join(dataDir,c);if(!fs.existsSync(d))return {};const o={};for(const f of fs.readdirSync(d))if(f.endsWith('.json'))o[f.slice(0,-5)]=rd(path.join(d,f));return o;};
 const docs={};for(const [c,o] of Object.entries({config:col('config'),sync:col('sync'),passport:col('passport')}))for(const [id,v] of Object.entries(o))docs[`${c}/${id}`]=v;
-const cols={monthly:col('monthly'),team:col('team'),stock:col('stock'),pos:col('pos')};
+const cols={auditm:col('auditm'),storevisit:col('storevisit'),monthly:col('monthly'),team:col('team'),stock:col('stock'),pos:col('pos')};
 // Odoo focus-product sales (pos/<cutDate>): pieces only; baht values become shares of the 17-branch total so no sales figure is published
 for(const [k,v] of Object.entries(cols.pos)){const grand=Object.values(v.tot||{}).reduce((a,b)=>a+b,0)||1,f=x=>Math.round(x/grand*1e6)/1e6;
   cols.pos[k]={cutDate:v.cutDate,fromDate:v.fromDate,sold:v.sold,grp:v.grp,sm:v.sm,sk:v.sk,
