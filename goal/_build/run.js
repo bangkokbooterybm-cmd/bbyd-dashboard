@@ -12,8 +12,21 @@ const out={};const log=[];
 const step=(name,file,fn)=>{if(!fs.existsSync(path.join(xd,file))){log.push(`${name}: ไม่มีไฟล์ ใช้ข้อมูลเดิม`);return;}try{out[name]=Object.assign({updatedAt:now},fn(rd(file)));log.push(`${name}: OK`);}catch(e){log.push(`${name}: ERROR ${e.message}`);}};
 step('staff','staff.xlsx',wb=>P.parseStaff(wb));
 step('sales','sales.xlsx',wb=>P.parseSales(wb));
-step('audit','audit.xlsx',wb=>P.parseAudit(wb));
+// old evaluation sheet -> auditm/<month> documents; sync/audit keeps only an empty stub (one document passed the size limit)
+let auditR=null;step('audit','audit.xlsx',wb=>{auditR=P.parseAudit(wb);return {audits:[],visits:[],logs:[],diag:{}};});
+if(auditR){const by=P.splitAudit(auditR),ad=path.join(dd,'auditm');fs.mkdirSync(ad,{recursive:true});fs.mkdirSync(path.join(__dirname,'_out'),{recursive:true});
+  const ids=new Set([...fs.readdirSync(ad).filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5)),...Object.keys(by)]);
+  for(const id of ids){const j=JSON.stringify(Object.assign({updatedAt:now},by[id]||{audits:[],visits:[],logs:[],diag:{items:[]}}));fs.writeFileSync(path.join(ad,id+'.json'),j);fs.writeFileSync(path.join(__dirname,'_out','auditm_'+id+'.json'),j);}
+  log.push(`audit months: ${Object.keys(by).length}, audits ${auditR.audits.length}, visits ${auditR.visits.length}`);}
 step('demand','demand.xlsx',wb=>P.parseDemand(wb));
+// Store Visit form -> storevisit/<month> documents (needs the staff list for employee codes)
+if(fs.existsSync(path.join(xd,'storevisit.xlsx'))){try{
+  const stf=out.staff||(j=>j.data||j)(JSON.parse(fs.readFileSync(path.join(dd,'sync','staff.json'),'utf8')));
+  const r=P.parseStoreVisit(rd('storevisit.xlsx'),stf.people),by=P.splitByMonth(r),sd=path.join(dd,'storevisit');fs.mkdirSync(sd,{recursive:true});fs.mkdirSync(path.join(__dirname,'_out'),{recursive:true});
+  const ids=new Set([...fs.readdirSync(sd).filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5)),...Object.keys(by)]);
+  for(const id of ids){const j=JSON.stringify(Object.assign({updatedAt:now},by[id]||{audits:[],visits:[],diag:{items:[]}}));fs.writeFileSync(path.join(sd,id+'.json'),j);fs.writeFileSync(path.join(__dirname,'_out','storevisit_'+id+'.json'),j);}
+  log.push(`storevisit: OK ${r.diag.total} entries, audits ${r.diag.audits}, visits ${r.diag.visits}`);}catch(e){log.push('storevisit: ERROR '+e.message);}}
+else log.push('storevisit: ไม่มีไฟล์ ใช้ข้อมูลเดิม (WARNING not refreshed)');
 fs.mkdirSync(path.join(dd,'sync'),{recursive:true});fs.mkdirSync(path.join(__dirname,'_out'),{recursive:true});
 for(const [k,v] of Object.entries(out)){const j=JSON.parse(JSON.stringify(v));fs.writeFileSync(path.join(dd,'sync',k+'.json'),JSON.stringify(j));fs.writeFileSync(path.join(__dirname,'_out','sync_'+k+'.json'),JSON.stringify(j));}
 // inline proc into the page, then encrypt
