@@ -15,7 +15,9 @@ var GSProc = (function () {
   function norm(s) { return String(s == null ? '' : s).trim(); }
   function pad(n) { return String(n).padStart(2, '0'); }
   function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  function toDate(v) {
+  // Buddhist-era year (2569) typed in the HR sheet -> Gregorian (2026), whatever way the cell reaches us
+  function toDate(v) { var d = toDate0(v); if (d && d.getFullYear() > 2400) d = new Date(d.getFullYear() - 543, d.getMonth(), d.getDate()); return d; }
+  function toDate0(v) {
     if (v == null || v === '') return null;
     if (v instanceof Date && !isNaN(v)) return v;
     if (typeof v === 'number') { var p = XLSX.SSF.parse_date_code(v); return p ? new Date(p.y, p.m - 1, p.d) : null; }
