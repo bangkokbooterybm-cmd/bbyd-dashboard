@@ -425,6 +425,7 @@ body{padding-inline:0;padding-block:0 0}
   background:linear-gradient(180deg,rgba(6,28,19,.12) 0,rgba(6,28,19,.34) 35%,rgba(4,22,14,.6) 100%),var(--scale) center top/520px auto repeat-y,var(--sb)}
 .toprow{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:14px;padding:22px 20px 16px;border-bottom:1px solid rgba(201,162,74,.35)}
 .toprow .eyebrow{color:#C9A24A;display:block;margin-top:2px}
+.asof{margin-top:8px;font-size:11px;line-height:1.55;color:rgba(255,255,255,.72)}.asof b{color:#fff;font-weight:600}
 .top h1{color:#fff;font-size:26px;line-height:1.1;margin-top:2px}
 .sblogo{display:block;width:46px;height:46px;margin-bottom:8px}
 .controls{flex-direction:column;align-items:stretch;gap:10px}
@@ -504,6 +505,7 @@ body{margin:0}
       <div>
         <span class="eyebrow">Bangkok Bootery the Exotic · Goal Setting 2026</span>
         <h1 id="title">Supervisor Goal Board</h1>
+        <div id="asof" class="asof"></div>
       </div>
       <div class="controls">
         <div class="seg" id="scopeSeg" role="group" aria-label="Supervisor"></div>
@@ -526,7 +528,7 @@ body{margin:0}
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const TH_M=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const YEAR=2026, ym=m=>`${YEAR}-${String(m).padStart(2,'0')}`;
-const SHEETS={audit:'1rqwdmccSqz60tEG039A77ivkc-ZW06fHw2dkO0klunY',demand:'1GI-TUQoQc3p5bHVmA_CsLvz_Ae23mSpdJWxJCO1cQIQ',sales:'1UjO_8Upfe2grXg0F2QcCrtM13md-60st629LD-zh7aE',staff:'1yE7oALXvKcKhP3U75C_vzq6BcGSi4XR4JBLApP5W8mM'};
+const SHEETS={storevisit:'1Gg5E6WeayQaq9avdxAjLmPIfVHUOpOuXkHDT370EAOc',audit:'1rqwdmccSqz60tEG039A77ivkc-ZW06fHw2dkO0klunY',demand:'1GI-TUQoQc3p5bHVmA_CsLvz_Ae23mSpdJWxJCO1cQIQ',sales:'1UjO_8Upfe2grXg0F2QcCrtM13md-60st629LD-zh7aE',staff:'1yE7oALXvKcKhP3U75C_vzq6BcGSi4XR4JBLApP5W8mM'};
 const PEOPLE_FROM='2026-06'; // audit / visit / exam / demand records start in June 2026
 const DEFAULT_ALIASES={'กิ้ฟ':['กุ๊บกิ๊บ','กิ๊ฟ','กุ้บกิ้ฟ'],'ญาญ่า':['ญ่า','ญา']};
 const DRIVE='Google Drive';
@@ -544,7 +546,7 @@ const rosterKeys=r=>{const am=aliasMap(),own=nameKey(r.name);return [own,...(r.a
 function canonOf(sc,ro){const k=nameKey(sc);const r=ro.find(x=>rosterKeys(x).includes(k));if(r)return nameKey(r.name);const am=aliasMap();return am[k]?nameKey(am[k]):k;}
 
 const S={auditSub:store.get('gs2.auditSub')||'cov',scope:null, /* no default: viewer picks a supervisor first */month:Number(store.get('gs2.month'))||(new Date().getFullYear()===YEAR?new Date().getMonth()+1:9),tab:store.get('gs2.tab')||'overview',ppView:store.get('gs2.ppView')||'month',focusView:store.get('gs2.focusView')||'item',
-  config:null,monthly:{},team:{},audit:null,demand:null,sales:null,staff:null,stocks:[],pos:[],db:null,user:null,mcp:null,canAdmin:false,openBr:{}};
+  config:null,monthly:{},team:{},audit:null,auditBase:null,am:{},sv:{},demand:null,sales:null,staff:null,stocks:[],pos:[],db:null,user:null,mcp:null,canAdmin:false,openBr:{}};
 const NO_SALES=!!window.__NO_SALES; // public snapshot: sales figures removed, events only
 const DEFAULT_CFG={supervisors:[{scope:'SENIOR',title:'Supervisor'},{scope:'BKK',title:'Supervisor BKK'},{scope:'UPC',title:'Supervisor UPC'}],roster:[],focus:[],discountPeriods:[],liveTargets:{}};
 const cfg=()=>S.config||DEFAULT_CFG;
@@ -698,7 +700,19 @@ const PRE_TXT='เริ่มบันทึกตั้งแต่ มิ.ย
 const TAB_C={overview:'--accent',sales:'--c-sales',audit:'--c-audit',visit:'--c-visit',focus:'--c-focus',demand:'--c-demand',team:'--c-exam',league:'--c-exam',manager:'--c-mgr',settings:'--ink3',passport:'--c-pass'};
 const tcVar=k=>`var(${TAB_C[k]||'--accent'})`;
 const TABS=[['overview','Overview'],['sales',NO_SALES?'Events':'Sales & Events'],['audit','SC Audit'],['passport','SC Passport'],['visit','Visit'],['focus','Focus Product'],['demand','Product Demand'],['team','SC Exam / All Star'],['league','BBY All Star']];
-function renderHeader(){
+function renderAsOf(){ // when the data was last refreshed, and how far each source reaches
+  const box=$('#asof');if(!box)return;
+  const stamps=[S.sales,S.staff,S.demand,S.auditBase,...Object.values(S.am||{}),...Object.values(S.sv||{})].map(x=>x&&x.updatedAt).filter(Boolean);
+  const ms=stamps.length?Math.max(...stamps):0;
+  const fmt=t=>{const d=new Date(t+7*36e5);return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} ${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;};
+  const sm=S.sales&&S.sales.months?Object.keys(S.sales.months).sort():[],sLast=sm.length?S.sales.months[sm[sm.length-1]].lastDate:null;
+  const a=S.audit,aLast=a?[...(a.visits||[]),...(a.audits||[])].map(x=>x.d).filter(Boolean).sort().pop():null;
+  const rows=[['อัปเดตล่าสุด',ms?fmt(ms)+' น.':'–']];
+  if(sLast)rows.push(['ยอดขายถึง',thDate(sLast)]);
+  if(aLast)rows.push(['Visit/ประเมินถึง',thDate(aLast)]);
+  box.replaceChildren(...rows.map(([k,v])=>el('div',{},k+' ',el('b',{},v))));
+}
+function renderHeader(){renderAsOf();
   const seg=$('#scopeSeg');seg.replaceChildren();
   cfg().supervisors.forEach(s=>seg.append(el('button',{type:'button','aria-pressed':String(s.scope===S.scope),onclick:()=>{S.scope=s.scope;render();}},s.title)));
   const sel=$('#monthSel');if(!sel.options.length){MONTHS.forEach((m,i)=>sel.append(el('option',{value:i+1},`${m} ${YEAR}`)));sel.addEventListener('change',()=>{S.month=+sel.value;store.set('gs2.month',sel.value);render();});}
@@ -941,7 +955,7 @@ setInterval(()=>{if(!document.hidden&&S.scope&&S.tab==='visit')vlFetch(true);},6
 const vlCode=i=>(GSProc.branchCode(i.branch)||String(i.branch||'').trim()||'ไม่ระบุสาขา');
 const vlMonth=i=>String(i.date||'').slice(0,7)===curYM();
 // items that belong to this board's supervisor (the Senior board also sees every Sup in the summary table)
-function vlOwn(i){const k=nameKey(i.sup);return isSr()?k===SR_KEY:S.scope==='BKK'?k===EV_KEY.BKK:k===nameKey(SUP_NAME.UPC);}
+function vlOwn(i){const k=nameKey(GSProc.formSup(i.sup));return isSr()?k===SR_KEY:S.scope==='BKK'?k===EV_KEY.BKK:k===nameKey(SUP_NAME.UPC);}
 const vlCal=()=>(VL.items||[]).filter(i=>vlMonth(i)&&vlOwn(i));
 function vlHM(ts){const d=new Date(ts);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
 const GOAL_URL='https://bangkokbooterybm-cmd.github.io/bbyd-dashboard/goal/';
@@ -962,11 +976,11 @@ function vlRow(i,showDate){
 // summary of the selected month by supervisor: waiting for SC / disputed / no SC chosen, each count equals the rows listed under it
 function vlSummary(){
   if(VL.items===null)return null;
-  const all=VL.items.filter(i=>vlMonth(i)&&(isSr()||vlOwn(i))),sups=[...new Set(all.map(i=>i.sup))];
+  const all=VL.items.filter(i=>vlMonth(i)&&(isSr()||vlOwn(i))),sups=[...new Set(all.map(i=>GSProc.formSup(i.sup)))];
   const NEED=['pending','review','nosc'];
   const head=el('h3',{},`สถานะยืนยัน Visit · ${MONTHS[S.month-1]} ${YEAR}`);
   if(!all.length)return el('div',{class:'panel',style:'border-top-width:1px'},head,el('div',{class:'empty'},'ยังไม่มีรายการของ Supervisor นี้ในระบบยืนยันเดือนนี้ (ช่องในปฏิทินที่ไม่มีสถานะยืนยันมาจากชีทประเมินเท่านั้น)'));
-  const rows=sups.map(sp=>{const it=all.filter(i=>i.sup===sp),c=k=>it.filter(i=>i.st===k).length;return {sp,it,pending:c('pending'),review:c('review'),nosc:c('nosc'),done:it.filter(i=>['ok','auto','kept'].includes(i.st)).length,void:c('void')};});
+  const rows=sups.map(sp=>{const it=all.filter(i=>GSProc.formSup(i.sup)===sp),c=k=>it.filter(i=>i.st===k).length;return {sp,it,pending:c('pending'),review:c('review'),nosc:c('nosc'),done:it.filter(i=>['ok','auto','kept'].includes(i.st)).length,void:c('void')};});
   const tbl=el('table',{},el('thead',{},el('tr',{},el('th',{},'Supervisor'),el('th',{},'รอ SC ยืนยัน'),el('th',{},'SC แย้ง'),el('th',{},'ไม่ได้เลือก SC'),el('th',{},'ยืนยันแล้ว/นับ'),el('th',{},'ไม่นับ'),el('th',{},'ทั้งหมด'))),
     el('tbody',{},...rows.map(r=>el('tr',{},el('td',{},r.sp),el('td',{class:'num'+(r.pending?' s-lo':'')},String(r.pending)),el('td',{class:'num'+(r.review?' s-lo':'')},String(r.review)),el('td',{class:'num'},String(r.nosc)),el('td',{class:'num'},String(r.done)),el('td',{class:'num'},String(r.void)),el('td',{class:'num'},String(r.it.length))))));
   const lists=rows.map(r=>{const need=r.it.filter(i=>NEED.includes(i.st)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||vlCode(a).localeCompare(vlCode(b)));
@@ -1202,9 +1216,17 @@ async function syncSheets(btn,out){
   if(!S.mcp){out.replaceChildren(el('span',{class:'warn'},'หน้านี้ยังเชื่อม Google Drive ไม่ได้ ลองรีเฟรชหน้าแล้วกดใหม่ ถ้ายังไม่ได้ ให้ตรวจว่ามี Google Drive ใน claude.ai Settings → Connectors'));return;}
   btn.disabled=true;const now=Date.now(),lines=[];
   const step=async(label,fn)=>{out.replaceChildren(...lines.map(l=>el('span',{},l)),el('span',{},`กำลังดึง${label}…`));try{lines.push(`${label}: `+await fn());}catch(e){lines.push(`${label}: `+mcpMsg(e));}};
-  await step('รายชื่อพนักงาน',async()=>{const r=GSProc.parseStaff(await driveXlsx(SHEETS.staff));await S.db.doc('sync/staff').set(JSON.parse(JSON.stringify(Object.assign({updatedAt:now},r))));return `${r.diag.people} คน`;});
+  let people=S.staff?.people;
+  await step('รายชื่อพนักงาน',async()=>{const r=GSProc.parseStaff(await driveXlsx(SHEETS.staff));people=r.people;await S.db.doc('sync/staff').set(JSON.parse(JSON.stringify(Object.assign({updatedAt:now},r))));return `${r.diag.people} คน`;});
   await step('ยอดขายรายวัน',async()=>{const r=GSProc.parseSales(await driveXlsx(SHEETS.sales));await S.db.doc('sync/sales').set(JSON.parse(JSON.stringify(Object.assign({updatedAt:now},r))));const ks=Object.keys(r.months).sort(),l=ks[ks.length-1];return `ข้อมูลถึง ${thDate(r.months[l].lastDate)}`;});
-  await step('ชีทประเมิน SC',async()=>{const r=GSProc.parseAudit(await driveXlsx(SHEETS.audit));await S.db.doc('sync/audit').set(JSON.parse(JSON.stringify(Object.assign({updatedAt:now},r))));lastDiag.audit=r.diag;return `ปี 2569 ${r.diag.inYear} แถว · ประเมิน ${r.diag.audits} · Visit ${r.diag.visits}`;});
+  await step('ชีทประเมิน SC',async()=>{const r=GSProc.parseAudit(await driveXlsx(SHEETS.audit)),by=GSProc.splitAudit(r); // one document per month: a single document passed the size limit
+    for(const id of new Set([...Object.keys(S.am||{}),...Object.keys(by)]))await S.db.doc('auditm/'+id).set(JSON.parse(JSON.stringify(Object.assign({updatedAt:now},by[id]||{audits:[],visits:[],logs:[],diag:{items:[]}})))); // a month whose rows were deleted is emptied
+    await S.db.doc('sync/audit').set(JSON.parse(JSON.stringify({updatedAt:now,audits:[],visits:[],logs:[],diag:{}}))); // written last: only a stub is left here
+    lastDiag.audit=r.diag;return `ปี 2569 ${r.diag.inYear} แถว · ประเมิน ${r.diag.audits} · Visit ${r.diag.visits}`;});
+  await step('ฟอร์ม Store Visit',async()=>{const r=GSProc.parseStoreVisit(await driveXlsx(SHEETS.storevisit),people),by=GSProc.splitByMonth(r);
+    for(const id of new Set([...Object.keys(S.sv),...Object.keys(by)]))await S.db.doc('storevisit/'+id).set(JSON.parse(JSON.stringify(Object.assign({updatedAt:now},by[id]||{audits:[],visits:[],diag:{items:[]}})))); // a month whose rows were deleted is emptied
+    const miss=Object.keys(r.diag.unknownSC),ev=Object.keys(r.diag.unknownEvaluators);
+    return `ตั้งแต่ 1 ธ.ค. ${r.diag.total} รายการ · ประเมิน ${r.diag.audits} · Visit ${r.diag.visits}`+(miss.length?` · จับคู่รหัส SC ไม่ได้: ${miss.join(', ')}`:'')+(ev.length?` · ผู้กรอกที่ไม่นับ: ${ev.join(', ')}`:'');});
   await step('ชีทแจ้งความต้องการสินค้า',async()=>{const r=GSProc.parseDemand(await driveXlsx(SHEETS.demand));await S.db.doc('sync/demand').set(JSON.parse(JSON.stringify(Object.assign({updatedAt:now},r))));lastDiag.demand=r.diag;return `ปี 2026 ${r.diag.inYear} แถว · นับ ${r.diag.counted}`;});
   btn.disabled=false;out.replaceChildren(...lines.map(l=>el('span',{},l)));toast('อัปเดตเสร็จ');render();
 }
@@ -1241,6 +1263,7 @@ function diagBox(d,kind){
   if(kind==='audit'){L.push(`ชีท "${d.sheet}" · ${d.total} แถว · ปี 2569 ${d.inYear} แถว · หัวข้อคะแนน ${d.scoreCols} · คอลัมน์ Exam ${d.examCols}`);
     const ue=Object.entries(d.unknownEvaluators||{});if(ue.length)L.push(['warn',`ผู้ประเมินที่ไม่นับ: ${ue.map(([k,v])=>`${k} (${v})`).join(', ')}`]);
     const ub=Object.entries(d.unknownBranches||{});if(ub.length)L.push(['warn',`ชื่อสาขาที่แปลงเป็นรหัสไม่ได้: ${ub.map(([k,v])=>`${k} (${v})`).join(', ')}`]);
+    const us=Object.entries(d.unknownSC||{});if(us.length)L.push(['warn',`ฟอร์ม Store Visit จับคู่รหัส SC ไม่ได้: ${us.map(([k,v])=>`${k} (${v})`).join(', ')}`]);
     if(d.crossScope)L.push(`ไม่นับ ${d.crossScope} แถวที่ Sup ประเมินสาขาของอีกทีม`);
     if(d.monthDateMismatch)L.push(['warn',`${d.monthDateMismatch} รายการ เดือนที่เลือกไม่ตรงกับวันที่ประเมิน (นับตามวันที่เข้าประเมิน)`]);}
   else if(kind==='staff'){L.push(`อ่าน ${d.total} คน · นับ ${d.people} คน`);if(d.notSales.length)L.push(`ไม่ใช่พนักงานขาย: ${d.notSales.join(', ')}`);if(d.leftNoDate.length)L.push(`ลาออกแต่ไม่มีวันที่ (ใช้วันส่งยอดล่าสุดแทน): ${d.leftNoDate.join(', ')}`);
@@ -1848,7 +1871,10 @@ render();
   db.doc('config/main').onSnapshot(s=>{S.config=s.exists?s.data():null;render();},err);
   db.collection('monthly').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.monthly=o;render();},err);
   db.collection('team').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.team=o;render();},err);
-  db.doc('sync/audit').onSnapshot(s=>{S.audit=s.exists?s.data():null;render();},err);
+  const joinAudit=()=>{S.audit=GSProc.mergeAudit(S.auditBase,Object.keys(S.am||{}).sort().map(k=>S.am[k]).concat(Object.keys(S.sv).sort().map(k=>S.sv[k])));render();}; // old evaluation sheet months + Store Visit months
+  db.doc('sync/audit').onSnapshot(s=>{S.auditBase=s.exists?s.data():null;joinAudit();},err);
+  db.collection('auditm').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.am=o;joinAudit();},err);
+  db.collection('storevisit').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.sv=o;joinAudit();},err);
   db.doc('sync/demand').onSnapshot(s=>{S.demand=s.exists?s.data():null;render();},err);
   db.doc('sync/sales').onSnapshot(s=>{S.sales=s.exists?s.data():null;render();},err);
   db.doc('sync/staff').onSnapshot(s=>{S.staff=s.exists?s.data():null;render();},err);
