@@ -44,3 +44,11 @@ Drive "BBY Data Update" (id 11jN94wU6n89fwrcxRmyHn_4byKQp1U7e): `Stock\` (1iQY1o
 - run.js now writes the parsed audit sheet as `auditm/<YYYY-MM>` (one doc per month, `_out/auditm_*.json`) and `sync/audit` as an empty stub.
 - Write back `_out/sync_*.json`, `_out/auditm_*.json` and `_out/storevisit_*.json`. Never write the full audit into `sync/audit` again.
 - Save collections `auditm` and `storevisit` in step 2, or the snapshot shows no Visit/Audit data.
+
+## Personal login (since 6 Dec 2026)
+The public page is no longer opened with one shared password. `snapshot.js` still writes the plain page to `goal/_inner.html` (cloud copy only, never committed)
+and the old password page `goal/index.html` (do NOT publish it). The user's computer turns `_inner.html` into the real public page:
+`system\wrap_goal_board.py` wraps the page key per Employee ID (k2 = HMAC(master, nonce|ID), the Find Product Access Apps Script gives k2 for a valid code)
+and the wrapped secret carries the scope that person may see (ALL / SENIOR / BKK / UPC, file `system\goal_board\access\access_ids.json`).
+The page reads `window.GB_LOCK`: a locked code opens only that Sup's board (no Sup switcher, Passport team toggle hidden). Design A: hidden on screen, the encrypted file still holds every team's data.
+Publish step of the refresh: commit `goal/_inner.html` to `system\goal_board\inner.html` on the computer, then `python3 wrap_goal_board.py && python3 push_goal_board.py "<msg>"`.
