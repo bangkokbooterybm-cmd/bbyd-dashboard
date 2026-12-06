@@ -545,7 +545,8 @@ function aliasMap(){const out={};const add=(c,list)=>(list||[]).forEach(a=>{cons
 const rosterKeys=r=>{const am=aliasMap(),own=nameKey(r.name);return [own,...(r.aliases||[]).map(nameKey),...Object.keys(am).filter(k=>nameKey(am[k])===own)].filter(Boolean);};
 function canonOf(sc,ro){const k=nameKey(sc);const r=ro.find(x=>rosterKeys(x).includes(k));if(r)return nameKey(r.name);const am=aliasMap();return am[k]?nameKey(am[k]):k;}
 
-const S={auditSub:store.get('gs2.auditSub')||'cov',scope:null, /* no default: viewer picks a supervisor first */month:(new Date().getFullYear()===YEAR?new Date().getMonth()+1:12),tab:store.get('gs2.tab')||'overview',ppView:store.get('gs2.ppView')||'month',focusView:store.get('gs2.focusView')||'item',
+const LOCKED=!!(window.GB_LOCK&&window.GB_LOCK!=='ALL');
+const S={auditSub:store.get('gs2.auditSub')||'cov',scope:(window.GB_LOCK&&window.GB_LOCK!=='ALL')?window.GB_LOCK:null, /* no default unless the personal code is limited to one Sup: then that board is fixed */month:(new Date().getFullYear()===YEAR?new Date().getMonth()+1:12),tab:store.get('gs2.tab')||'overview',ppView:store.get('gs2.ppView')||'month',focusView:store.get('gs2.focusView')||'item',
   config:null,monthly:{},team:{},audit:null,auditBase:null,am:{},sv:{},demand:null,sales:null,staff:null,stocks:[],pos:[],db:null,user:null,mcp:null,canAdmin:false,openBr:{}};
 const NO_SALES=!!window.__NO_SALES; // public snapshot: sales figures removed, events only
 const DEFAULT_CFG={supervisors:[{scope:'SENIOR',title:'Supervisor'},{scope:'BKK',title:'Supervisor BKK'},{scope:'UPC',title:'Supervisor UPC'}],roster:[],focus:[],discountPeriods:[],liveTargets:{}};
@@ -731,7 +732,7 @@ function renderAsOf(){ // when the data was last refreshed, and how far each sou
 }
 function renderHeader(){renderAsOf();
   const seg=$('#scopeSeg');seg.replaceChildren();
-  cfg().supervisors.forEach(s=>seg.append(el('button',{type:'button','aria-pressed':String(s.scope===S.scope),onclick:()=>{S.scope=s.scope;render();}},s.title)));
+  if(!LOCKED)cfg().supervisors.forEach(s=>seg.append(el('button',{type:'button','aria-pressed':String(s.scope===S.scope),onclick:()=>{S.scope=s.scope;render();}},s.title)));
   const sel=$('#monthSel');if(!sel.options.length){MONTHS.forEach((m,i)=>sel.append(el('option',{value:i+1},`${m} ${YEAR}`)));sel.addEventListener('change',()=>{S.month=+sel.value;store.set('gs2.month',sel.value);render();});}
   sel.value=S.month;$('#title').textContent=S.scope?(sup().title||'Supervisor'):'Supervisor Goal Board';
   $('#tabs').style.display=S.scope?'':'none';sel.style.display=S.scope?'':'none';
@@ -1786,11 +1787,11 @@ function ppLabel(isY,cur){return isY?`YTD 2026 (Jul–${cur?MONTHS[+cur.slice(5)
 function viewPassport(){
   const P=ppCore(),isY=S.ppView==='ytd';
   const seg=el('div',{class:'seg subtabs',role:'group'},...[['month','รายเดือน'],['ytd','YTD (ก.ค.–ปัจจุบัน)']].map(([k,l])=>el('button',{type:'button','aria-pressed':String((isY?'ytd':'month')===k),onclick:()=>{S.ppView=k;store.set('gs2.ppView',k);render();}},l)));
-  const tm=S.ppTeam||(S.scope==='BKK'||S.scope==='UPC'?S.scope:'ALL');
+  const own=S.scope==='BKK'||S.scope==='UPC'?S.scope:null,tm=LOCKED&&own?own:(S.ppTeam||(own||'ALL')); // a code limited to one team sees only that team
   const tseg=el('div',{class:'seg subtabs',role:'group'},...[['ALL','ทุกทีม'],['BKK','BKK'],['UPC','UPC']].map(([k,l])=>el('button',{type:'button','aria-pressed':String(tm===k),onclick:()=>{S.ppTeam=k;render();}},l)));
   if(!P)return el('div',{class:'panel'},el('h2',{},'SC Passport'),el('div',{class:'empty'},'ยังไม่มีข้อมูล Passport ในหน้านี้'));
   const months=P.months||[],yms=[...new Set(months.map(r=>r.ym))].sort(),cur=yms[yms.length-1],ymk=ppYM();
-  const head=[el('h2',{},`SC Passport · ${ppLabel(isY,cur)}`),el('div',{class:'stamp'},'สมุดพก SC · ข้อมูลยอดขายถึง ',el('b',{},thDate(P.asof)),` · ประเมิน SC ถึง ${thDate(P.evalAsof)} · เริ่มนับ Jul 2026 · คะแนนเต็ม 5`),el('div',{class:'row'},seg,tseg)];
+  const head=[el('h2',{},`SC Passport · ${ppLabel(isY,cur)}`),el('div',{class:'stamp'},'สมุดพก SC · ข้อมูลยอดขายถึง ',el('b',{},thDate(P.asof)),` · ประเมิน SC ถึง ${thDate(P.evalAsof)} · เริ่มนับ Jul 2026 · คะแนนเต็ม 5`),el('div',{class:'row'},seg,LOCKED&&own?null:tseg)];
   if(!isY&&!ymk)return el('div',{class:'panel'},...head,el('div',{class:'empty'},'Passport เริ่มนับตั้งแต่ Jul 2026 เลือกเดือน Jul ขึ้นไปจากเมนูด้านบน หรือกด YTD'));
   if(!isY&&!yms.includes(ymk))return el('div',{class:'panel'},...head,el('div',{class:'empty'},`ยังไม่มีข้อมูลของ ${MONTHS[S.month-1]} ${YEAR}`));
   const prof=new Map((P.profile||[]).map(p=>[p.sc,p]));
