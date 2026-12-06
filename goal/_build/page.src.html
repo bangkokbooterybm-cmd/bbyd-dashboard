@@ -545,7 +545,7 @@ function aliasMap(){const out={};const add=(c,list)=>(list||[]).forEach(a=>{cons
 const rosterKeys=r=>{const am=aliasMap(),own=nameKey(r.name);return [own,...(r.aliases||[]).map(nameKey),...Object.keys(am).filter(k=>nameKey(am[k])===own)].filter(Boolean);};
 function canonOf(sc,ro){const k=nameKey(sc);const r=ro.find(x=>rosterKeys(x).includes(k));if(r)return nameKey(r.name);const am=aliasMap();return am[k]?nameKey(am[k]):k;}
 
-const S={auditSub:store.get('gs2.auditSub')||'cov',scope:null, /* no default: viewer picks a supervisor first */month:Number(store.get('gs2.month'))||(new Date().getFullYear()===YEAR?new Date().getMonth()+1:9),tab:store.get('gs2.tab')||'overview',ppView:store.get('gs2.ppView')||'month',focusView:store.get('gs2.focusView')||'item',
+const S={auditSub:store.get('gs2.auditSub')||'cov',scope:null, /* no default: viewer picks a supervisor first */month:(new Date().getFullYear()===YEAR?new Date().getMonth()+1:12),tab:store.get('gs2.tab')||'overview',ppView:store.get('gs2.ppView')||'month',focusView:store.get('gs2.focusView')||'item',
   config:null,monthly:{},team:{},audit:null,auditBase:null,am:{},sv:{},demand:null,sales:null,staff:null,stocks:[],pos:[],db:null,user:null,mcp:null,canAdmin:false,openBr:{}};
 const NO_SALES=!!window.__NO_SALES; // public snapshot: sales figures removed, events only
 const DEFAULT_CFG={supervisors:[{scope:'SENIOR',title:'Supervisor'},{scope:'BKK',title:'Supervisor BKK'},{scope:'UPC',title:'Supervisor UPC'}],roster:[],focus:[],discountPeriods:[],liveTargets:{}};
@@ -700,6 +700,23 @@ const PRE_TXT='เริ่มบันทึกตั้งแต่ มิ.ย
 const TAB_C={overview:'--accent',sales:'--c-sales',audit:'--c-audit',visit:'--c-visit',focus:'--c-focus',demand:'--c-demand',team:'--c-exam',league:'--c-exam',manager:'--c-mgr',settings:'--ink3',passport:'--c-pass'};
 const tcVar=k=>`var(${TAB_C[k]||'--accent'})`;
 const TABS=[['overview','Overview'],['sales',NO_SALES?'Events':'Sales & Events'],['audit','SC Audit'],['passport','SC Passport'],['visit','Visit'],['focus','Focus Product'],['demand','Product Demand'],['team','SC Exam / All Star'],['league','BBY All Star']];
+// Records dated after today (Bangkok time) are a typing mistake in the form: leave them out of every count and warn about them
+const todayBKK=()=>{const d=new Date(Date.now()+7*36e5);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');};
+function dropFuture(a){
+  const t=todayBKK(),fut=[];
+  if(!a){S.future=[];return a;}
+  const keep=(arr,type)=>(arr||[]).filter(x=>{if(x.d&&x.d>t){fut.push({d:x.d,ev:x.ev,br:x.br||x.brRaw||'',type});return false;}return true;});
+  const out=Object.assign({},a,{visits:keep(a.visits,'Visit'),audits:keep(a.audits,'ประเมิน')}); // day-off notes may legitimately be about a coming day: kept
+  // an audit row and its visit row carry the same date: show each future visit once
+  const seen=new Set();S.future=fut.filter(f=>{const k=f.d+'|'+f.ev+'|'+f.br;if(f.type!=='Visit'&&seen.has(k))return false;seen.add(k);return true;}).sort((x,y)=>x.d<y.d?-1:1);
+  return out;
+}
+function futureWarn(){
+  const own=(S.future||[]).filter(x=>GSProc.scopeOfPerson(x.ev)===team());
+  const f=own.filter(x=>x.type==='Visit'||!own.some(v=>v.type==='Visit'&&v.d===x.d&&v.ev===x.ev&&v.br===x.br));
+  if(!f.length)return null;
+  return el('div',{class:'diag',style:'margin:8px 0'},el('span',{class:'warn'},`ตัดรายการที่วันที่ยังไม่ถึงออกแล้ว ${f.length} รายการ (ไม่นับใน Visit/ประเมิน): ${f.map(x=>`${x.ev||'?'} ${thDate(x.d)} ${x.br||''}`.trim()).join(' · ')} — ตรวจวันที่ในฟอร์มแล้วแก้ที่ชีท`));
+}
 function renderAsOf(){ // when the data was last refreshed, and how far each source reaches
   const box=$('#asof');if(!box)return;
   const stamps=[S.sales,S.staff,S.demand,S.auditBase,...Object.values(S.am||{}),...Object.values(S.sv||{})].map(x=>x&&x.updatedAt).filter(Boolean);
@@ -872,7 +889,7 @@ function viewAudit(){
       el('span',{class:'tcby small'},r.n?Object.entries(r.by).map(([e,c])=>`Sup${e} ${c}`).join(' · '):'ยังไม่ประเมิน'))))):null;
   const sub=S.auditSub==='hist'?'hist':'cov';
   const subNav=el('div',{class:'seg subtabs',role:'tablist'},...[['cov','Coverage · ประเมินครบหรือยัง'],['hist','Analysis · คะแนนและย้อนหลัง']].map(([k,l])=>el('button',{type:'button',role:'tab','aria-pressed':String(sub===k),'aria-selected':String(sub===k),onclick:()=>{S.auditSub=k;store.set('gs2.auditSub',k);render();}},l)));
-  const head=[el('h2',{},`SC Audit · ${m} ${YEAR}`),needSync('audit'),stampTxt('ข้อมูลจากชีทประเมิน SC อัปเดต',S.audit?.updatedAt),subNav];
+  const head=[el('h2',{},`SC Audit · ${m} ${YEAR}`),futureWarn(),needSync('audit'),stampTxt('ข้อมูลจากชีทประเมิน SC อัปเดต',S.audit?.updatedAt),subNav];
   if(sub==='hist')return el('div',{class:'panel'},...head,itemBox(),scMonthBox(),itemMonthBox());
   return el('div',{class:'panel'},...head,
     tcBox,el('div',{class:'small muted'},'กดชื่อ SC เพื่อดูประวัติการประเมินทุกเดือน'),multi?el('h3',{style:'margin-top:6px'},`เฉพาะที่ ${isSr()?'Supโอ๋':team()==='BKK'?'Supเอ':'Sup'+SUP_NAME.UPC.replace(/^คุณ/,'')} ประเมิน`):null,
@@ -1027,6 +1044,7 @@ function viewVisit(){
     el('div',{class:'stats'},stat(`${st.visited}/${st.br.length}`,'สาขาที่เข้าแล้ว'),stat(String(st.total),'จำนวนครั้ง'),stat(st.avg==null?'–':st.avg.toFixed(1),'เฉลี่ยต่อสาขา'),stat(`${st.full}/${st.br.length}`,'สาขาที่ครบ 3 ครั้ง (เกณฑ์ KPI)'),stat(String(st.visitOnly),'Visit อย่างเดียว'),stat(ls?`${ls.avg.toFixed(1)} วัน`:'–',ls?`ลงฟอร์มหลังวันที่ไปจริง (เฉลี่ย) · ช้าเกิน ${LATE} วัน ${ls.late}/${ls.n}`:'ลงฟอร์มหลังวันที่ไปจริง')),
     el('div',{class:'legend'},el('span',{class:'key good'},'≥3 ครั้ง'),el('span',{class:'key warn'},'1–2 ครั้ง'),el('span',{class:'key bad'},'ยังไม่เข้า')),chips,
     el('div',{class:'small muted'},'กดสาขาเพื่อดูประวัติ Visit · 1 Visit = คนเดียว สาขาเดียว วันเดียว · นับทุกรายการ Onsite ในชีทประเมิน'+(isSr()?' · การลงพื้นที่ UPC แสดงไว้แต่ไม่นับ KPI':'')),
+    futureWarn(),
     el('h3',{},'รายการ Visit'),el('div',{class:'small muted'},'กดที่รายการที่มีความเห็นเพื่ออ่าน'),
     st.all.length?list:el('div',{class:'empty'},'ยังไม่มี Visit ในเดือนนี้'),
     logs.length?el('h3',{},'บันทึกวันที่ไม่ได้ระบุสาขา'):null,
@@ -1871,7 +1889,7 @@ render();
   db.doc('config/main').onSnapshot(s=>{S.config=s.exists?s.data():null;render();},err);
   db.collection('monthly').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.monthly=o;render();},err);
   db.collection('team').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.team=o;render();},err);
-  const joinAudit=()=>{S.audit=GSProc.mergeAudit(S.auditBase,Object.keys(S.am||{}).sort().map(k=>S.am[k]).concat(Object.keys(S.sv).sort().map(k=>S.sv[k])));render();}; // old evaluation sheet months + Store Visit months
+  const joinAudit=()=>{const all=GSProc.mergeAudit(S.auditBase,Object.keys(S.am||{}).sort().map(k=>S.am[k]).concat(Object.keys(S.sv).sort().map(k=>S.sv[k])));S.audit=dropFuture(all);render();}; // old evaluation sheet months + Store Visit months
   db.doc('sync/audit').onSnapshot(s=>{S.auditBase=s.exists?s.data():null;joinAudit();},err);
   db.collection('auditm').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.am=o;joinAudit();},err);
   db.collection('storevisit').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());S.sv=o;joinAudit();},err);
