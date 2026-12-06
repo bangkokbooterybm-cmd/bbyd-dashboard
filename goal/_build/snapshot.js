@@ -27,6 +27,8 @@ const db={doc:p=>({onSnapshot:n=>{setTimeout(()=>{const v=D.docs[p];n({exists:!!
 const user={canEdit:async()=>false,can:async()=>false,id:async()=>'viewer'};
 window.claude={use:async n=>n==='db'?db:n==='user'?user:null};})();</script>`;
 const inner='<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"></head><body>'+stub+page+'</body></html>';
+// the plain page is also written next to the output (never published): the user's computer wraps it per person (system/wrap_goal_board.py)
+fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(path.join(path.dirname(out),'_inner.html'),inner);
 // encrypt: PBKDF2-SHA256 (250k) -> AES-256-GCM
 const salt=crypto.randomBytes(16),iv=crypto.randomBytes(12),key=crypto.pbkdf2Sync(password,salt,250000,32,'sha256');
 const c=crypto.createCipheriv('aes-256-gcm',key,iv);const enc=Buffer.concat([c.update(inner,'utf8'),c.final(),c.getAuthTag()]);
