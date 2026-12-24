@@ -301,7 +301,7 @@ function datesIn(s){
  const b=new RegExp(`(?<!\\d)(\\d{1,2})\\s*-?\\s*(${MRE})\\s*-?\\s*(\\d{4}|\\d{2})?(?!\\d)`,'gi');while((x=b.exec(s)))add(x[1],monNo(x[2]),x[3],x.index);
  const c=/(?<![A-Za-z])(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/gi;while((x=c.exec(s)))add(x[2],monNo(x[1]),x[3],x.index);
  return out.sort((p,q)=>p.i-q.i)}
-const BCRE=/(?<![A-Z0-9])[A-Z]{2}\d{4}[A-Z]\d{6,10}(?!\d)/g;
+const BCRE=/(?<![A-Z0-9])(?:[A-Z]{2}\d{4}[A-Z]\d{6,10}|885\d{10})(?!\d)/g;
 const ITEM=/bag|wallet|purse|belt|shoe|loafer|sneaker|boot|card\s*(?:holder|case)|key\s*(?:chain|ring|holder)|clutch|jacket|\bcap\b|hat\b|กระเป๋า|เข็มขัด|รองเท้า|พวงกุญแจ|หมวก|แจ็คเก็ต|ตุ๊กตา/i;
 const typeOf=(s,sp)=>/key\s*(chain|ring|holder)|พวงกุญแจ/i.test(s)?'Key':/card\s*(holder|case)|นามบัตร|ใส่บัตร/i.test(s)&&!/wallet/i.test(s)?'Card':/wallet|กระเป๋าสตางค์/i.test(s)?'Wallet':/purse/i.test(s)?(sp==='snake'?'Wallet':'Purse'):/belt|เข็มขัด/i.test(s)?'Belt':/shoe|loafer|sneaker|boot|รองเท้า/i.test(s)?'Shoes':/jacket|แจ็คเก็ต/i.test(s)?'Jacket':/\bcap\b|hat\b|หมวก/i.test(s)?'Cap':/stuffed|ตุ๊กตา/i.test(s)?'Stuffed':/bag|clutch|tote|backpack|กระเป๋า/i.test(s)?'Bag':'';
 function parseNote(raw){
@@ -314,10 +314,13 @@ function parseNote(raw){
  lines.forEach((l,n)=>{
   let m;const ds=datesIn(l);
   if((m=l.match(/(?:passport|p\/p|(?<![A-Za-z])pp(?![A-Za-z])|พาสปอร์ต|หนังสือเดินทาง)\s*(?:no\.?|number|เลขที่)?\s*[:：#.\-]?\s*([A-Za-z0-9][A-Za-z0-9 \-]{3,18})/i))){const w=m[1].trim().split(/\s+/);let v=w[0];if(/^[A-Za-z]{1,3}$/.test(v)&&w[1])v+=w[1];v=v.replace(/-/g,'').toUpperCase();if(/\d/.test(v)&&v.length>=5&&v.length<=12)set('pass',v)}
-  if((m=l.match(/^(?:full\s*name|name|customer(?:\s*name)?|ชื่อ(?:\s*-?\s*(?:นามสกุล|สกุล))?(?:\s*ลูกค้า)?)\s*[:：\-]\s*(.*)$/i)))set('name',m[1]||lines[n+1]);
+  const cut=v=>String(v||'').split(/(?:^|\s+)(?=(?:passport|p\/p|พาสปอร์ต|หนังสือเดินทาง|ประเทศ|สัญชาติ|country|nationality|tel|phone|เบอร์|โทร|e-?mail|อีเมล)(?![A-Za-z]))/i)[0].trim(),word=v=>/^[A-Za-zก-๙][A-Za-zก-๙'.\- ]{1,60}$/.test(v)?v:'';
+  if((m=l.match(/^(?:full\s*name|name|customer(?:\s*name)?|ชื่อ(?:\s*-?\s*(?:นามสกุล|สกุล))?(?:\s*ลูกค้า)?)\s*[:：\-]\s*(.*)$/i)))set('name',cut(m[1])||lines[n+1]);
+  else if((m=l.match(/^(?:full\s*name|name|customer\s*name|ชื่อ(?:\s*-?\s*(?:นามสกุล|สกุล))?(?:\s*ลูกค้า)?)(?:\s+(?!of\s|สินค้า|รุ่น)(.+))?$/i)))set('name',word(cut(m[1]!==undefined?m[1]:lines[n+1]&&!LBL.test(lines[n+1])?lines[n+1]:'')));
   else if((m=l.match(/^((?:MR|MRS|MS|MISS|MDM)\.?\s+[A-Za-z][A-Za-z' .\-]{2,})$/i)))set('name',m[1]);
   if((m=l.match(/^(?:address|add\.?|ที่อยู่)\s*[:：\-]\s*(.*)$/i))){const a=[m[1]];for(let k=n+1;k<lines.length&&k<n+4;k++){if(LBL.test(lines[k])||/@/.test(lines[k])||datesIn(lines[k]).length||lines[k].toUpperCase().match(BCRE))break;a.push(lines[k])}set('addr',a.filter(Boolean).join(' '))}
-  if((m=l.match(/(?:country|nationality|ประเทศ|สัญชาติ)\s*[:：\-]\s*(.+)/i)))set('nat',m[1]);
+  if((m=l.match(/(?:country|nationality|ประเทศ|สัญชาติ)\s*[:：\-]\s*(.+)/i)))set('nat',cut(m[1]));
+  else if((m=l.match(/(?:^(?:country|nationality)|(?:^|\s)(?:ประเทศ|สัญชาติ))(?:\s*ลูกค้า)?\s+(.+)$/i)))set('nat',word(cut(m[1])));
   if((m=l.match(/[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+/)))set('ch',m[0]);
   if((m=l.match(/(?:airport|สนามบิน)\s*[:：\-]?\s*(.+)/i)))set('apt',m[1]);else if((m=l.match(/(?<![A-Z])(BKK|DMK|HKT|USM|CNX|KBV)(?![A-Z])|สุวรรณภูมิ|ดอนเมือง/)))set('apt',m[0]);
   if((m=l.match(/(?:flight(?:\s*no\.?)?|เที่ยวบิน(?:ที่)?)\s*[:：\-]?\s*((?=[A-Z0-9]{0,1}[A-Z])[A-Z0-9]{2}\s?\d{2,4})(?![\d\/])/i)||l.match(/(?<![A-Z0-9])((?:TG|WE|PG|FD|SL|VZ|DD|CX|SQ|TR|EK|QR|EY|JL|NH|KE|OZ|CA|MU|CZ|HU|AK|MH|VN|VJ|LH|BA|AF|KL|LX|QF|AI|6E|SU)\s?\d{2,4})(?![\d\/])/)))set('flno',m[1].toUpperCase().replace(/\s/g,''));
@@ -329,14 +332,14 @@ function parseNote(raw){
   else if(!skip)ds.forEach(x=>free.push(x.d));
   want=ds.length?'':isFly?'fly':isBuy?'buy':'';
   const bcs=l.toUpperCase().match(BCRE)||[];
-  if((m=l.match(/^(?:สินค้า|product|model|รุ่น|item)\s*[:：\-]\s*(.+)$/i)))prod.push(m[1]);
+  if((m=l.match(/^(?:(?:ชื่อ)?สินค้า(?:\s*ที่ซื้อ)?(?:\s*[:：\-]\s*|\s*)|(?:product|model|item|รุ่น)(?:\s*[:：\-]\s*|\s+))(.+)$/i)))prod.push(m[1]);
   else if(ITEM.test(l)&&!/^(?:address|add\.?|ที่อยู่|name|ชื่อ)/i.test(l)&&!/@/.test(l))prod.push(l);
   bcs.forEach(b=>{if(!prod.some(p=>p.toUpperCase().includes(b)))prod.push(b)})});
  free.sort((a,b)=>a-b);
  if(!buy&&free.length)buy=free.shift();
  if(!fly&&free.length){const x=free[free.length-1];if(!buy||x>buy)fly=x}
  if(buy)o.use=dmy(buy);if(fly)o.fl=dmy(fly);
- const air=[o.apt,o.flno].filter((v,i,a)=>v&&!a.slice(0,i).some(x=>x.toUpperCase().replace(/\s/g,'').includes(v))).join(' ');if(air)o.air=air;delete o.apt;delete o.flno;
+ const air=[o.apt,o.flno].filter(Boolean).filter((v,i,a)=>!a.slice(0,i).some(x=>x.toUpperCase().replace(/\s/g,'').includes(v))).join(' ');if(air)o.air=air;delete o.apt;delete o.flno;
  if(prod.length)o.prod=[...new Set(prod)].join(' · ');
  const src=prod.join(' ')||t,sp=/snake|python|งู/i.test(src)?'snake':/croc|จระเข้/i.test(src)?'croc':/snake|python|หนังงู/i.test(t)?'snake':/croc|จระเข้/i.test(t)?'croc':'';
  if(sp)o.sp=sp;const ty=typeOf(src,sp);if(ty)o.t=ty;
@@ -501,7 +504,7 @@ async function readAll(){
   if(permit){use.sp=permit.sp;use.t=permit.t;use.no=permit.no;use.fromPhoto=true;use.find=''}else{use.no='';marksNew.no=permitMsg}
   if(use.sp&&!TY[use.sp].includes(use.t))use.t=TY[use.sp][0];
   for(const k of Object.keys(FIELDS))if(k!=='no'&&!use[k])marksNew[k]=marksNew[k]||'อ่านไม่ได้ · กรอกเอง';
- }catch(e){fail=e&&e.message==='lib'?'โหลดตัวอ่านไม่ได้ เช็กอินเทอร์เน็ตแล้วกดใหม่':'อ่านรูปไม่สำเร็จ กรอกเองได้'}
+ }catch(e){fail=e&&e.message==='lib'?'โหลดตัวอ่านไม่ได้ เช็กอินเทอร์เน็ตแล้วกดใหม่':(Object.keys(use.photos).length?'อ่านรูปไม่สำเร็จ กรอกเองได้':'อ่านโน้ตไม่สำเร็จ กรอกเองได้')}
  use.kinds=kinds;use.marks=marksNew;const n=Object.keys(marksNew).length;use.readMsg=fail||(n?`อ่านเสร็จ · มี ${n} ช่องให้ตรวจ (กรอบส้ม) · ตรวจทุกช่องก่อนยืนยัน`:'อ่านครบ · ตรวจทุกช่องก่อนยืนยัน');
  READING=false;render();go('a-use')}
 document.addEventListener('click',e=>{if(e.target.closest('#u-read'))readAll()});
