@@ -69,6 +69,7 @@ input,select,textarea{font:600 14px Cabin,Maitree;border:1px solid #cfc4a8;borde
 .mx td.bar{position:relative;width:84px;text-align:right;padding-right:6px;color:#6F6A5F}.mx td.bar i{position:absolute;left:0;top:4px;bottom:4px;background:#e4ded0;border-radius:0 4px 4px 0}.mx td.bar b{position:relative}
 .mx tr.top th{color:#b3261e;box-shadow:inset 4px 0 #b3261e}.mx tr.top td.bar i{background:#e9a49f}.mx tr.top td.bar{color:#9b1c14}
 .fd{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;max-width:720px}.fl td{cursor:pointer}.fl tr:hover td{background:#f3efe4}.dt th,.dt td{text-align:left}.dt{min-width:300px}
+.rd{display:flex;gap:10px;align-items:center;margin-top:10px}.rd span{font-size:13px}.miss{border:2px dashed #C9741B!important;background:#FFF4E3!important}.hint{font-size:12px;color:#9A5A0C;margin-top:2px}
 </style></head><body>
 <div id="root"></div><div id="msg"></div>
 <script>
@@ -219,7 +220,7 @@ function moveCard(S){
  return `<section class="card" id="a-move"><h2>ค · กระจายไปสาขา <span>เสนอจากของ HQOF ส่วนที่เกินขั้นต่ำ · สาขาขาดมากก่อน · แก้ตัวเลขได้</span></h2>${rows?`<table class="ds"><tr><th>สาขา</th><th>ขาด</th><th style="text-align:left">เสนอโอน</th><th>รวม</th></tr>${rows}</table><div class="act"><span class="sum" id="mv-sum"></span><button data-a="mvclear">ล้าง</button><button class="pri" data-a="move">ยืนยันโอน</button></div>`:'<div class="note">ไม่มีของเกินขั้นต่ำที่ HQOF ให้เสนอ</div>'}</section>`}
 function useCard(S){
  const brs=Object.keys(D.min).map(b=>[b,b]);
- return `<section class="card" id="a-use"><h2>ง · ใช้ใบ <span>วางข้อความโน้ต LINE → ระบบเติมช่อง → ตรวจ → ยืนยัน</span></h2><div class="use"><div><textarea id="u-note" placeholder="วางข้อความจากโน้ต LINE ที่นี่">${esc(use.note||'')}</textarea><div class="ph">${[['cites','รูปใบ CITES'],['passport','รูปพาสปอร์ต'],['product','รูปสินค้า']].map(([k,t])=>`<label data-ph="${k}">${use.photos[k]?`<img src="${use.photos[k]}" alt="${t}">`:t}<input type="file" accept="image/*" data-file="${k}"></label>`).join('')}</div><div class="note">กดช่องรูปเพื่อเลือกไฟล์ หรือชี้ที่ช่องแล้ววาง (Ctrl+V)</div></div>
+ return `<section class="card" id="a-use"><h2>ง · ใช้ใบ <span>วางข้อความโน้ต LINE → ระบบเติมช่อง → ตรวจ → ยืนยัน</span></h2><div class="use"><div><textarea id="u-note" placeholder="วางข้อความจากโน้ต LINE ที่นี่">${esc(use.note||'')}</textarea><div class="ph">${[['cites','รูปใบ CITES'],['passport','รูปพาสปอร์ต'],['product','รูปสินค้า']].map(([k,t])=>`<label data-ph="${k}">${use.photos[k]?`<img src="${use.photos[k]}" alt="${t}">`:t}<input type="file" accept="image/*" data-file="${k}"></label>`).join('')}</div><div class="note">กดช่องรูปเพื่อเลือกไฟล์ หรือชี้ที่ช่องแล้ววาง (Ctrl+V)</div><div class="rd"><button class="pri" id="u-read">อ่านค่า</button><span id="u-read-st"></span></div><div class="note">อ่านในเครื่องนี้ ไม่ส่งรูปออกไปอ่านที่อื่น</div></div>
  <div><div class="f"><label>สาขา</label><select id="u-br">${opt([['','– เลือก –'],...brs],use.br)}</select><label>วันที่ใช้จริง (วันซื้อ)</label><input id="u-use" value="${esc(use.use||'')}" placeholder="วว/ดด/ปปปป"><label>Flight Date</label><input id="u-fl" value="${esc(use.fl||'')}" placeholder="วว/ดด/ปปปป"><label>สนามบิน</label><input id="u-air" value="${esc(use.air||'')}"><label>สินค้า / บาร์โค้ด</label><input id="u-prod" value="${esc(use.prod||'')}"><label>ชนิด · ประเภท</label><div style="display:flex;gap:8px"><select id="u-sp">${spOpt(use.sp||'croc')}</select><select id="u-t">${opt(TY[use.sp||'croc'].map(t=>[t,t]),use.t||'Bag')}</select></div><label>เลขใบที่จะตัด</label><div><select id="u-no"></select><div class="lock" id="u-warn" style="display:none"></div></div><label>ชื่อลูกค้า</label><input id="u-name" value="${esc(use.name||'')}"><label>Passport No</label><input id="u-pass" value="${esc(use.pass||'')}"><label>ที่อยู่</label><input id="u-addr" value="${esc(use.addr||'')}"><label>ช่องทางจัดส่ง / Email</label><input id="u-ch" value="${esc(use.ch||'')}"></div><div class="lock">รูปเก็บผูกกับเลขใบ · เปิดดูได้เฉพาะ ป่าน โจ้ นุช ผู้บริหาร · ไม่โชว์บนหน้าบอร์ด</div><div class="act"><button data-a="uclear">ล้าง</button><button class="pri" data-a="use">ยืนยันใช้ใบ</button></div></div></div>${picsList()}</section>`}
 function picsList(){
  if(!D.level.pic)return '';const L=P.filter(p=>p.pic).sort((a,b)=>b.use-a.use).slice(0,20);
@@ -228,7 +229,7 @@ const el=id=>document.getElementById(id);
 function pickList(){
  const s=el('u-sp').value,t=el('u-t').value,br=el('u-br').value,f=new Date(2099,0,1);
  const L=P.filter(p=>p.live&&p.sp===s&&p.t===t).sort((a,b)=>((b.br===br)-(a.br===br))||((a.exp||f)-(b.exp||f)));
- el('u-no').innerHTML=L.length?L.map((p,i)=>`<option value="${esc(p.no)}"${p.no===use.no?' selected':''}>${esc(sno(p,10))} · ${p.br} · หมด ${dmy(p.exp)}${p.q>1?' · '+p.q+' ชิ้น':''}${i===0?' (ควรใช้ก่อน)':''}</option>`).join(''):'<option value="">ไม่มีใบคงเหลือ</option>';brWarn()}
+ el('u-no').innerHTML=(use.marks&&use.marks.no&&!use.no?'<option value="" selected>– เลือกเลขใบ –</option>':'')+(L.length?L.map((p,i)=>`<option value="${esc(p.no)}"${p.no===use.no?' selected':''}>${esc(sno(p,10))} · ${p.br} · หมด ${dmy(p.exp)}${p.q>1?' · '+p.q+' ชิ้น':''}${i===0?' (ควรใช้ก่อน)':''}</option>`).join(''):'<option value="">ไม่มีใบคงเหลือ</option>');brWarn();marks()}
 function offBr(){const br=el('u-br').value,p=P.find(x=>x.sp===el('u-sp').value&&x.no===el('u-no').value);return br&&p&&p.br!==br?`ใบนี้ไม่อยู่ในสาขา ${br} (อยู่ที่ ${p.br})`:''}
 function brWarn(){const w=offBr(),e=el('u-warn');e.textContent=w?'⚠ '+w:'';e.style.display=w?'block':'none'}
 function parseNote(t){
@@ -285,6 +286,91 @@ document.addEventListener('change',async e=>{const t=e.target;
 });
 let hover='';document.addEventListener('mouseover',e=>{const l=e.target.closest&&e.target.closest('[data-ph]');hover=l?l.dataset.ph:''});
 document.addEventListener('paste',e=>{if(!hover)return;const f=[...(e.clipboardData||{}).files||[]].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();setPhoto(hover,f)}});
+// ---------- อ่านค่าจากโน้ตและรูป (ทำในเครื่องผู้ใช้ รูปไม่ถูกส่งออกไปไหน) ----------
+const LIBD=new URL('lib/',location.href).href,LIB={t:LIBD+'tesseract.min.js',z:LIBD+'zxing.min.js'}; // โปรแกรมอ่านอยู่บนเว็บเราเอง
+const loadJs=src=>new Promise((ok,no)=>{if([...document.scripts].some(s=>s.src===src))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('lib'))};document.head.appendChild(s)});
+const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
+// หมุน/ตัดเฉพาะส่วนล่าง/ขยาย แล้วทำเป็นขาวดำ
+function canv(img,rot,from,width){const q=rot===90||rot===270,sw=q?img.height:img.width,sh=q?img.width:img.height,k=width/sw,a=document.createElement('canvas');a.width=width;a.height=Math.round(sh*k);const g=a.getContext('2d');g.translate(a.width/2,a.height/2);g.rotate(rot*Math.PI/180);g.drawImage(img,-img.width*k/2,-img.height*k/2,img.width*k,img.height*k);
+ const y=Math.round(a.height*from),c=document.createElement('canvas');c.width=a.width;c.height=a.height-y;const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(a,0,-y);return c}
+const mrzSum=s=>[...s].reduce((t,c,i)=>t+(c==='<'?0:/\d/.test(c)?+c:c.charCodeAt(0)-55)*[7,3,1][i%3],0)%10;
+function mrz(text){
+ const L=text.toUpperCase().split('\n').map(s=>s.replace(/\s/g,'').replace(/[«‹]/g,'<')).filter(s=>s.length>=28),o={};
+ for(const s of L){const m=s.match(/([A-Z0-9<]{9})([0-9O])[A-Z<0]{3}[0-9O]{6}[0-9O][MFX<]/);if(!m)continue;const d=+m[2].replace('O','0');
+  const n=[m[1],m[1].replace(/O/g,'0')].find(v=>mrzSum(v)===d);if(n){o.pass=n.replace(/</g,'');break}}
+ const l1=L.find(s=>/^P[A-Z<]/.test(s)&&s.includes('<<'));
+ if(l1){const clean=p=>p.split('<').filter(w=>w&&!/^([KLCSE])\1+$/.test(w)).join(' ');const [sur,...g]=l1.slice(5).split('<<');const giv=clean(g[0]||''),name=[giv,clean(sur)].filter(Boolean).join(' ');if(giv&&/^[A-Z ]{3,}$/.test(name))o.name=name}
+ return o}
+async function readPassport(w,url){
+ const img=await loadImg(url),got={};
+ await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<',tessedit_pageseg_mode:'6'});
+ for(const [rot,from] of [[0,.66],[0,.45],[-3,.6],[3,.6],[0,0],[90,.6],[270,.6],[180,.6]]){
+  const r=mrz((await w.recognize(canv(img,rot,from,1600))).data.text);for(const k in r)if(!got[k])got[k]=r[k];
+  if(got.pass&&got.name){got.rot=rot;break}}
+ // ชื่อจากแถบล่างอาจมี K/C เกินจากเครื่องหมาย < : ยืนยันกับตัวพิมพ์บนหน้าพาสปอร์ต
+ if(got.name){
+  await w.setParameters({tessedit_char_whitelist:'',tessedit_pageseg_mode:'3'});
+  const full=canv(img,got.rot||0,0,1600),top=document.createElement('canvas');top.width=full.width;top.height=Math.round(full.height*.74);top.getContext('2d').drawImage(full,0,0);  // ตัดแถบ MRZ ด้านล่างออก
+  const seen=new Set((await w.recognize(top)).data.text.toUpperCase().split(/[^A-Z]+/));
+  const dist=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]};
+  let sure=true;const out=[];
+  for(const x of got.name.split(' ').filter(x=>x.length>1)){
+   if(seen.has(x)){out.push(x);continue}
+   sure=false;const near=[...seen].filter(v=>v.length>2).map(v=>[dist(x,v),v]).filter(a=>a[0]<=2).sort((a,b)=>a[0]-b[0])[0];
+   if(!near){delete got.name;return got}  // ยืนยันกับหน้าพาสปอร์ตไม่ได้ = เว้นว่าง ดีกว่าเติมชื่อผิด
+   out.push(near[1])}
+  got.name=out.join(' ');got.sure=sure}
+ return got}
+const nrm=s=>String(s).toUpperCase().replace(/O/g,'0').replace(/[IL|]/g,'1').replace(/[^A-Z0-9\n]/g,'');
+async function readPermit(w,url){
+ const img=await loadImg(url);
+ await w.setParameters({tessedit_char_whitelist:'',tessedit_pageseg_mode:'3'});
+ for(const rot of [0,90,270,180]){
+  const text=nrm((await w.recognize(canv(img,rot,0,1800))).data.text);
+  const hit=P.filter(p=>{const n=nrm(p.no);return n.length>=6&&new RegExp(n+'(?![0-9])').test(text)});
+  if(!hit.length)continue;
+  const len=Math.max(...hit.map(p=>nrm(p.no).length)),best=hit.filter(p=>nrm(p.no).length===len);
+  return best.length===1?{p:best[0]}:{many:best.length}}
+ return {}}
+async function readBarcode(url){
+ await loadJs(LIB.z);const img=await loadImg(url),r=new ZXing.BrowserMultiFormatReader(new Map([[ZXing.DecodeHintType.TRY_HARDER,true]]));
+ for(const rot of [0,90]){const i=await loadImg(canv(img,rot,0,1400).toDataURL());try{return (await r.decodeFromImageElement(i)).getText()}catch(e){}}
+ return ''}
+const FIELDS={br:'u-br',use:'u-use',fl:'u-fl',air:'u-air',prod:'u-prod',no:'u-no',name:'u-name',pass:'u-pass',addr:'u-addr',ch:'u-ch'};
+// ทำเครื่องหมายช่องที่อ่านไม่ได้ / ค่าไม่ตรงกัน (หายเมื่อผู้ใช้แก้ช่องนั้น)
+function marks(){
+ if(!use.marks||!el('u-note'))return;
+ Object.entries(FIELDS).forEach(([k,id])=>{const e=el(id);if(!e||!use.marks[k])return;e.classList.add('miss');let h=el(id+'-h');if(!h){h=document.createElement('div');h.id=id+'-h';h.className='hint';const wrap=document.createElement('div');e.replaceWith(wrap);wrap.append(e,h)}h.textContent=use.marks[k]});
+ const s=el('u-read-st');if(s)s.textContent=use.readMsg||''}
+function unmark(id){const k=Object.keys(FIELDS).find(k=>FIELDS[k]===id);if(!k||!use.marks)return;delete use.marks[k];const e=el(id),h=el(id+'-h');if(e)e.classList.remove('miss');if(h)h.textContent=''}
+document.addEventListener('input',e=>unmark(e.target.id));
+document.addEventListener('change',e=>unmark(e.target.id));
+let READING=false;
+async function readAll(){
+ if(READING)return;READING=true;readUse();
+ document.querySelector('#a-use .use').inert=true;const btn=el('u-read'),st=t=>{const s=el('u-read-st');if(s)s.textContent=t};btn.disabled=true;
+ const marksNew={},got={},diff={},put=(k,v,from)=>{if(!v)return;const cur=use[k];if(!cur){use[k]=v;got[k]=v}else if(nrm(cur)!==nrm(v))diff[k]=`${from}อ่านได้: ${v}`;else got[k]=v};
+ let fail='';
+ try{
+  const o=parseNote(use.note||'');for(const k of ['br','use','fl','air','prod','name','pass','addr','ch','sp','t'])if(o[k]&&!use[k])use[k]=o[k];
+  let permit=null,permitMsg='ไม่ได้แนบรูปใบ CITES · เลือกเอง';
+  if(use.photos.passport||use.photos.cites){
+   st('กำลังโหลดตัวอ่าน…');await loadJs(LIB.t);const w=await Tesseract.createWorker('eng',1,{workerPath:LIBD+'worker.min.js',corePath:LIBD.slice(0,-1),langPath:LIBD.slice(0,-1)});
+   try{
+    if(use.photos.passport){st('กำลังอ่านพาสปอร์ต…');const r=await readPassport(w,use.photos.passport);put('pass',r.pass,'รูปพาสปอร์ต');put('name',r.name,'รูปพาสปอร์ต');if(r.name&&!r.sure&&got.name===r.name)marksNew.name='ตรวจตัวสะกดกับพาสปอร์ต'}
+    if(use.photos.cites){st('กำลังอ่านเลขใบ…');const r=await readPermit(w,use.photos.cites);
+     if(r.p&&r.p.live)permit=r.p;else permitMsg=r.p?`ในรูปคือ ${r.p.no} ซึ่ง${stOf(r.p)} · เลือกเอง`:r.many?'เลขในรูปตรงหลายใบ · เลือกเอง':'อ่านเลขใบจากรูปไม่ได้ · เลือกเอง'}
+   }finally{await w.terminate()}
+  }
+  if(use.photos.product){st('กำลังอ่านบาร์โค้ด…');const b=await readBarcode(use.photos.product);if(b&&!(use.prod||'').includes(b)){use.prod=[use.prod,b].filter(Boolean).join(' · ')}if(!b)marksNew.prod='อ่านบาร์โค้ดจากรูปไม่ได้'}
+  if(permit){use.sp=permit.sp;use.t=permit.t;use.no=permit.no}else{use.no='';marksNew.no=permitMsg}
+  if(use.sp&&!TY[use.sp].includes(use.t))use.t=TY[use.sp][0];
+  for(const k of Object.keys(FIELDS))if(k!=='no'&&!use[k])marksNew[k]=marksNew[k]||'อ่านไม่ได้ · กรอกเอง';
+  Object.assign(marksNew,diff);
+ }catch(e){fail=e&&e.message==='lib'?'โหลดตัวอ่านไม่ได้ เช็กอินเทอร์เน็ตแล้วกดใหม่':'อ่านรูปไม่สำเร็จ กรอกเองได้'}
+ use.marks=marksNew;const n=Object.keys(marksNew).length;use.readMsg=fail||(n?`อ่านเสร็จ · มี ${n} ช่องให้ตรวจ (กรอบส้ม) · ตรวจทุกช่องก่อนยืนยัน`:'อ่านครบ · ตรวจทุกช่องก่อนยืนยัน');
+ READING=false;render();go('a-use')}
+document.addEventListener('click',e=>{if(e.target.closest('#u-read'))readAll()});
 window.__boot=c=>{code=c;load(true)};
 const s0=ls.get(K)||ls.get('bby_pb_code');if(s0){code=s0;root.innerHTML='<div class="login"><div>กำลังตรวจสิทธิ์…</div></div>';load(true)}else login();
 })();
