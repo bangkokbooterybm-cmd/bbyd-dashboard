@@ -293,7 +293,7 @@ const MV={need:{},off:{},edit:{}};
 let MVA={};
 function moveCalc(S){
  const av={},sh={};
- SPS.forEach(s=>TY[s].forEach(t=>{const k=s+'|'+t,week=Math.ceil(S.win.filter(p=>p.sp===s&&p.t===t).length/90*7),keep=(((D.min.HQOF||{})[s]||{})[t]||0)+week;av[k]={free:Math.max(0,S.H('HQOF',s,t)-keep),keep,have:S.H('HQOF',s,t)}}));
+ SPS.forEach(s=>TY[s].forEach(t=>{const k=s+'|'+t,week=Math.ceil(S.win.filter(p=>p.sp===s&&p.t===t).length/90*7),keep=(((D.min.HQOF||{})[s]||{})[t]||0)+week,sq=S.live.filter(p=>p.ship&&p.br==='HQOF'&&p.sp===s&&p.t===t).reduce((n,p)=>n+p.q,0);av[k]={free:Math.max(0,S.H('HQOF',s,t)-sq-keep),keep,have:S.H('HQOF',s,t)}}));
  const brs=Object.keys(D.min).filter(b=>b!=='HQOF'),miss={};S.short.forEach(([k,b])=>miss[b]=k);
  const keys=Object.keys(av).filter(k=>Math.min(MV.need[k]||0,av[k].free)>0),sug={};
  keys.forEach(k=>{const [s,t]=k.split('|');let n=Math.min(MV.need[k],av[k].free);
