@@ -20,6 +20,7 @@ main{padding:14px;max-width:520px;margin:auto}
 #cam{display:none;position:relative;background:#000;border-radius:16px;overflow:hidden;margin:8px 0}
 #cam video{width:100%;display:block}
 #cam i{position:absolute;left:6%;right:6%;top:32%;bottom:32%;border:2px solid #fff;border-radius:8px}
+#hint{font-size:12.5px;color:#6F6A5F;margin:4px 0}
 #msg{font-size:13px;min-height:18px;margin:6px 0}
 </style>
 </head>
@@ -29,6 +30,8 @@ main{padding:14px;max-width:520px;margin:auto}
 <label class="btn">📷 แนบรูปสินค้า (เลือกหลายรูป)<input id="files" type="file" accept="image/*" multiple hidden></label>
 <button class="btn ghost" id="live">สแกนสด</button>
 <div id="cam"><video playsinline muted></video><i></i></div>
+<div id="hint" hidden>ถือห่างป้ายประมาณ 15–20 ซม. ให้แท่งคมชัด ไม่ต้องจ่อใกล้ · ป้ายเล็กกดซูม 2x</div>
+<div id="tools"><button class="btn ghost small" id="zoom" hidden>ซูม 2x</button> <button class="btn ghost small" id="torch" hidden>เปิดไฟฉาย</button></div>
 <button class="btn ghost" id="stop" hidden>ปิดกล้อง</button>
 <div id="msg">กำลังโหลดตัวอ่าน…</div>
 <button class="btn" id="ext" hidden></button>
@@ -127,30 +130,47 @@ async function openCam(row){
   }catch(x){camFail(x);return}
   if(id!==running){stream.getTracks().forEach(t=>t.stop());return}
   video.srcObject=stream;await video.play();
-  $('cam').style.display='block';$('stop').hidden=false;
+  $('cam').style.display='block';$('stop').hidden=false;$('hint').hidden=false;
+  camTools(stream.getVideoTracks()[0]);
   $('cam').scrollIntoView({block:'center'});
   say('เล็งบาร์โค้ดให้อยู่ในกรอบ');
-  const start=performance.now();let last='';
+  let start=performance.now(),last='',done='';
+  // the camera stays open so the next tag can be scanned straight away
   while(id===running){
     const W=video.videoWidth,H=video.videoHeight;
     if(W){
       const v=await read(crop(video,W*.04,H*.28,W*.92,H*.44,1));
       // the same text twice in a row guards against a misread
-      if(id===running&&v&&v===last){
+      if(id===running&&v&&v===last&&v!==done){
+        done=v;
         const sec=((performance.now()-start)/1000).toFixed(1);
-        if(target){target.v=v;target.how='สแกนสด';target.sec=sec}
-        else if(!rows.some(r=>r.v===v))rows.push({from:'สแกนสด',v,how:'สแกนสด',sec});
-        if(navigator.vibrate)navigator.vibrate(80);
-        draw();say('อ่านได้ '+v);closeCam();return;
+        if(rows.some(r=>r.v===v))say('สแกนแล้ว '+v+' · เล็งชิ้นถัดไป');
+        else{
+          if(target){target.v=v;target.how='สแกนสด';target.sec=sec;target=null}
+          else rows.push({from:'สแกนสด',v,how:'สแกนสด',sec});
+          if(navigator.vibrate)navigator.vibrate(80);
+          draw();say('อ่านได้ '+v+' (รวม '+rows.filter(r=>r.v).length+' ชิ้น) · เล็งชิ้นถัดไปได้เลย');
+          start=performance.now();
+        }
       }
       if(v)last=v;
     }
     await new Promise(r=>setTimeout(r,80));
   }
 }
+// zoom and torch show only when the phone's camera reports them
+function camTools(track){
+  const caps=track.getCapabilities?track.getCapabilities():{};
+  const set=o=>track.applyConstraints({advanced:[o]});
+  const z=$('zoom'),f=$('torch');let zoomed=false,lit=false;
+  z.textContent='ซูม 2x';f.textContent='เปิดไฟฉาย';
+  z.hidden=!(caps.zoom&&caps.zoom.max>(caps.zoom.min||1));f.hidden=!caps.torch;
+  z.onclick=async()=>{try{await set({zoom:zoomed?Math.max(1,caps.zoom.min||1):Math.min(caps.zoom.max,2)});zoomed=!zoomed;z.textContent=zoomed?'ซูมปกติ':'ซูม 2x'}catch(x){say('เครื่องนี้ซูมไม่ได้')}};
+  f.onclick=async()=>{try{await set({torch:!lit});lit=!lit;f.textContent=lit?'ปิดไฟฉาย':'เปิดไฟฉาย'}catch(x){say('เครื่องนี้เปิดไฟฉายไม่ได้')}};
+}
 function closeCam(){
   running++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
-  $('cam').style.display='none';$('stop').hidden=true;
+  $('cam').style.display='none';$('stop').hidden=true;$('hint').hidden=true;$('zoom').hidden=true;$('torch').hidden=true;
 }
 // only LINE's in-app browser gets the button; phones whose camera opens never see it
 function camFail(x){
