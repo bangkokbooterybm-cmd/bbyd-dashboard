@@ -31,6 +31,7 @@ main{padding:14px;max-width:520px;margin:auto}
 <div id="cam"><video playsinline muted></video><i></i></div>
 <button class="btn ghost" id="stop" hidden>ปิดกล้อง</button>
 <div id="msg">กำลังโหลดตัวอ่าน…</div>
+<button class="btn" id="ext" hidden></button>
 <div id="list"></div>
 <button class="btn ghost" id="copy">คัดลอกผลทดสอบ</button>
 </main>
@@ -123,7 +124,7 @@ async function openCam(row){
   closeCam();target=row||null;const id=running;
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false});
-  }catch(x){say('เปิดกล้องไม่ได้ ('+x.name+') ลองเปิดลิงก์ด้วย Safari หรือ Chrome');return}
+  }catch(x){camFail(x);return}
   if(id!==running){stream.getTracks().forEach(t=>t.stop());return}
   video.srcObject=stream;await video.play();
   $('cam').style.display='block';$('stop').hidden=false;
@@ -151,6 +152,14 @@ function closeCam(){
   running++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
   $('cam').style.display='none';$('stop').hidden=true;
 }
+// only LINE's in-app browser gets the button; phones whose camera opens never see it
+function camFail(x){
+  if(!/\bLine\//.test(navigator.userAgent)){say('เปิดกล้องไม่ได้ ('+x.name+') เช็กสิทธิ์กล้องของเบราว์เซอร์');return}
+  const app=/Android/.test(navigator.userAgent)?'Chrome':'Safari';
+  say('เปิดกล้องในแอป LINE ไม่ได้ ('+x.name+') กดปุ่มด้านล่างแล้วกดสแกนสดอีกครั้ง');
+  $('ext').textContent='เปิดใน '+app;$('ext').hidden=false;
+}
+$('ext').onclick=()=>{const u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');location.href=u};
 $('live').onclick=()=>openCam(null);
 $('stop').onclick=()=>{closeCam();say('ปิดกล้องแล้ว')};
 $('copy').onclick=async()=>{
