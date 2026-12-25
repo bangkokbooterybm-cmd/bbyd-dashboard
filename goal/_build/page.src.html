@@ -692,7 +692,7 @@ function posFor(){const end=`${curYM()}-31`;const l=(S.pos||[]).filter(p=>p.cutD
 // stock doc lookups: group pieces per branch, old pieces per branch/item/model, item -> product group
 function stockMaps(st){let x=_stkC.get(st);if(!x){x={g:st.grp?nestObj(st.grp):null,old:st.old?nestObj(st.old):null,sk:st.sk?nestObj(st.sk):null,mq:st.mq?nestObj(st.mq):null,wh:(S.stockWh?.[st.stockDate]||st.wh)?Object.fromEntries((S.stockWh?.[st.stockDate]||st.wh).map(([k,v])=>[k,Object.fromEntries(v.split(',').map(p=>{const j=p.lastIndexOf(':');return [p.slice(0,j),+p.slice(j+1)];}))])):null,ig:Object.fromEntries(st.itemGroup||[])};_stkC.set(st,x);}return x;}
 // รุ่น V กับ V.2 นับแยกให้เห็น แต่เป้าเป็นเป้ารวมตามไฟล์ Focus (พี่โจ้ 25 ธ.ค. 69)
-const VERS={'US Card, V 2':['V','V.2'],'2 Pollar For Card, V2':['V','V.2'],'Claudia, M,L, V2':['V','V.2'],'Round Zipper':['V','V.2'],'Grandmax':['V','V.2','V.3'],'Travelling Bag':['V','V.2'],'Daisy Sling / Daisy Chain':['V','V.3']};
+const VERS={'US Card, V 2':['V','V.2'],'2 Pollar For Card, V2':['V','V.2'],'Claudia, M,L, V2':['V','V.2'],'Round Zipper':['V','V.2'],'Grandmax':['V','V.2','V.3'],'Travelling Bag':['V','V.2'],'Daisy Sling / Daisy Chain':['V','V.3'],'Key Chain Heart V.2':['V','V.2']};
 const verOf=m=>{const x=String(m).match(/\bV\.?\s?(\d+)\b/i);return x?'V.'+x[1]:'V';};
 function verBox(item,codes,P,SX){const vs=VERS[item];if(!vs)return null;const hasS=!!(P&&P._sm),hasL=!!SX.mq;if(!hasS&&!hasL)return null;
   const sum=(m,v)=>codes.reduce((a,c)=>a+Object.entries(m[c]?.[item]||{}).reduce((t,[md,n])=>t+(verOf(md)===v?n:0),0),0);
@@ -1071,7 +1071,7 @@ function viewFocus(){
   const shMap={};(fs.f.s.shortages||[]).forEach(x=>shMap[x.item]=x);
   const poolOf=i=>fs.f.s.pool?fs.f.s.pool[i]:(shMap[i]?shMap[i].pool:null);
   const tag=(t)=>el('span',{class:'num tag'},t);
-  const lbl=i=>i==='All Model'?'Sunglass':i; // focus list names the sunglass group 'All Model'
+  const lbl=i=>i==='All Model'?'Sunglass':i==='Key Chain Heart V.2'?'Key Chain Heart':i; // focus list names the sunglass group 'All Model'
   // Tier A first (focus branches), then B, then C · lowest % first inside each tier
   const TR={A:0,B:1,C:2},sorted=fs.br.slice().sort((a,b)=>TR[MAIN[a.code].tier]-TR[MAIN[b.code].tier]||a.ok/a.req-b.ok/b.req);
   if(S.focusSel&&!sorted.some(b=>b.code===S.focusSel))S.focusSel=null;
