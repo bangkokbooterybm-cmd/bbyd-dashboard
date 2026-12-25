@@ -425,7 +425,7 @@ var GSProc = (function () {
     var match = makeMatcher(focus);
     var wToCode = {}; Object.keys(MAIN).forEach(function (k) { wToCode[MAIN[k].w] = k; });
     var poolSet = {}; POOL_EXTRA.forEach(function (w) { poolSet[w] = 1; }); Object.keys(MAIN).forEach(function (k) { poolSet[MAIN[k].w] = 1; });
-    var seen = {}, have = {}, pool = {}, rowsRead = 0, dup = 0, grp = {}, old = {}, ig = {}, sk = {}, wh = {}, ONLINE = { WhatsApp: 1, Website: 1, Shopee: 1, 'Central Online': 1, 'Online to Offline': 1 };
+    var seen = {}, have = {}, mq = {}, pool = {}, rowsRead = 0, dup = 0, grp = {}, old = {}, ig = {}, sk = {}, wh = {}, ONLINE = { WhatsApp: 1, Website: 1, Shopee: 1, 'Central Online': 1, 'Online to Offline': 1 };
     Object.keys(MAIN).forEach(function (k) { have[k] = {}; grp[k] = {}; old[k] = {}; sk[k] = {}; });
     t.rows.forEach(function (r) {
       if (!r || !r[cB]) return;
@@ -442,6 +442,7 @@ var GSProc = (function () {
       pool[item] = (pool[item] || 0) + q;
       if (g) { ig[item] = ig[item] || {}; ig[item][g] = (ig[item][g] || 0) + q; }
       if (code) { have[code][item] = (have[code][item] || 0) + q;
+        bump3(mq, code, item, norm(r[cM]), q); // left per Odoo model, to show V / V.2 apart
         bump3(sk[code], item, skinType(cSk >= 0 ? r[cSk] : ''), colorOf(cCo >= 0 ? r[cCo] : ''), q);
         var yr = prodYear(r[cB]), md = norm(r[cM]);
         if (yr == null || yr <= IDLE_YEAR) { old[code][item] = old[code][item] || {}; old[code][item][md] = (old[code][item][md] || 0) + q; } }
@@ -469,7 +470,7 @@ var GSProc = (function () {
     });
     var poolAll = {}; focus.forEach(function (f) { poolAll[f.name] = pool[f.name] || 0; });
     var itemGroup = Object.keys(ig).map(function (i) { var o = ig[i]; return [i, Object.keys(o).sort(function (a, b) { return o[b] - o[a]; })[0]]; });
-    return { stockDate: stockDate, stockLabel: a1, rowsRead: rowsRead, dupBarcodes: dup, branches: branches, shortages: shortages, pool: poolAll, grp: nested(grp), old: nested(old), sk: nested(sk), wh: flatWh(wh), itemGroup: itemGroup };
+    return { stockDate: stockDate, stockLabel: a1, rowsRead: rowsRead, dupBarcodes: dup, branches: branches, shortages: shortages, pool: poolAll, grp: nested(grp), old: nested(old), sk: nested(sk), mq: nested(mq), wh: flatWh(wh), itemGroup: itemGroup };
   }
 
 

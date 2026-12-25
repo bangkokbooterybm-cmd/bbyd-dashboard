@@ -690,12 +690,19 @@ function posFor(){const end=`${curYM()}-31`;const l=(S.pos||[]).filter(p=>p.cutD
     c={cutDate:p.cutDate,fromDate:p.fromDate,tot:p.tot||null,_m:m,_g:p.grp?nestObj(p.grp):null,_sm:p.sm?nestObj(p.sm):null,_v:p.val?nestObj(p.val):null,_sk:p.sk?nestObj(p.sk):null};_posC.set(p,c);}
   return c;}
 // stock doc lookups: group pieces per branch, old pieces per branch/item/model, item -> product group
-function stockMaps(st){let x=_stkC.get(st);if(!x){x={g:st.grp?nestObj(st.grp):null,old:st.old?nestObj(st.old):null,sk:st.sk?nestObj(st.sk):null,wh:(S.stockWh?.[st.stockDate]||st.wh)?Object.fromEntries((S.stockWh?.[st.stockDate]||st.wh).map(([k,v])=>[k,Object.fromEntries(v.split(',').map(p=>{const j=p.lastIndexOf(':');return [p.slice(0,j),+p.slice(j+1)];}))])):null,ig:Object.fromEntries(st.itemGroup||[])};_stkC.set(st,x);}return x;}
+function stockMaps(st){let x=_stkC.get(st);if(!x){x={g:st.grp?nestObj(st.grp):null,old:st.old?nestObj(st.old):null,sk:st.sk?nestObj(st.sk):null,mq:st.mq?nestObj(st.mq):null,wh:(S.stockWh?.[st.stockDate]||st.wh)?Object.fromEntries((S.stockWh?.[st.stockDate]||st.wh).map(([k,v])=>[k,Object.fromEntries(v.split(',').map(p=>{const j=p.lastIndexOf(':');return [p.slice(0,j),+p.slice(j+1)];}))])):null,ig:Object.fromEntries(st.itemGroup||[])};_stkC.set(st,x);}return x;}
+// รุ่น V กับ V.2 นับแยกให้เห็น แต่เป้าเป็นเป้ารวมตามไฟล์ Focus (พี่โจ้ 25 ธ.ค. 69)
+const VERS={'US Card, V 2':['V','V.2'],'2 Pollar For Card, V2':['V','V.2'],'Claudia, M,L, V2':['V','V.2'],'Round Zipper':['V','V.2'],'Grandmax':['V','V.2','V.3'],'Travelling Bag':['V','V.2'],'Daisy Sling / Daisy Chain':['V','V.3']};
+const verOf=m=>{const x=String(m).match(/\bV\.?\s?(\d+)\b/i);return x?'V.'+x[1]:'V';};
+function verBox(item,codes,P,SX){const vs=VERS[item];if(!vs)return null;const hasS=!!(P&&P._sm),hasL=!!SX.mq;if(!hasS&&!hasL)return null;
+  const sum=(m,v)=>codes.reduce((a,c)=>a+Object.entries(m[c]?.[item]||{}).reduce((t,[md,n])=>t+(verOf(md)===v?n:0),0),0);
+  return el('span',{class:'ver num'},...vs.map(v=>el('span',{},`${v} · `+[hasL?`เหลือ ${fmt(sum(SX.mq,v))}`:null,hasS?`ขาย ${fmt(sum(P._sm,v))}`:null].filter(Boolean).join(' · '))));}
 // branch drawer sits under the row of branch boxes that holds the clicked box
 function placeDrawer(g){const d=g.querySelector('.dkdr'),on=g.querySelector('.ft.on');if(!d||!on)return;g.append(d);let last=on;[...g.children].forEach(t=>{if(t!==d&&t.offsetTop===on.offsetTop)last=t;});last.after(d);d.style.setProperty('--x',(on.offsetLeft-g.offsetLeft+24)+'px');}
 if(!window.__fiRz){window.__fiRz=1;addEventListener('resize',()=>document.querySelectorAll('[data-place]').forEach(placeDrawer));}
 const PLACE_TH={'HO':'HQOF','Head Office':'HQOF','Dubai Galleria AlWasl Shop':'Dubai','Turtle Village Shop':'TVTS','Porto De Phuket Shop':'PDPS','HuaHin Naresdamri Shop':'HHNS','Marketing Store':'MKT','Phuket Central Event':'PKCE','Phuket Central Event2':'PKCE2','Jungceylon Plaza Event':'JCPE','Terminal Rama3 Shop':'TMTS','Terminal Rama 3 Event':'TMTE','Terminal 21 Event':'TMNE','Zen Event':'ZENE'};
 const placeName=n=>PLACE_TH[n]||String(n).replace(/ Shop$/,'');
+document.head.append(el('style',{},'.ver{display:block;font-size:11.5px;line-height:1.4;color:var(--ink2,var(--ink3));font-weight:600}.ver>span{display:block}'));
 /* ---------- header / tabs ---------- */
 const PRE_TXT='เริ่มบันทึกตั้งแต่ มิ.ย. 2569';
 const TAB_C={overview:'--accent',sales:'--c-sales',audit:'--c-audit',visit:'--c-visit',focus:'--c-focus',demand:'--c-demand',team:'--c-exam',league:'--c-exam',manager:'--c-mgr',settings:'--ink3',passport:'--c-pass'};
@@ -1091,7 +1098,7 @@ function viewFocus(){
         el('span',{class:'muted'},P?'เรียง: ขาด (ขายดีก่อน) → ยกเว้น → มี (ขายออก % สูงก่อน)':'อัปโหลดไฟล์ Odoo ใน Settings เพื่อดูจำนวนที่ขายได้')),
       el('div',{class:'ftiles'},...its.map(x=>{const sd=soldOf(b.code,x.i),sh=shMap[x.i],p=poolOf(x.i);
         const note=x.st==='miss'?(p==null?'ขาด':`ขาด · ในระบบ ${fmt(p)}`):x.st==='ex'?(sh?`ยกเว้น · มี ${sh.pool}/${sh.need} สาขา`:'ยกเว้น'):null;
-        return tile(lbl(x.i),x.st,sd,x.left,note,idleOf(b.code,x.i));})),
+        return tile(lbl(x.i),x.st,sd,x.left,note,idleOf(b.code,x.i),verBox(x.i,[b.code],P,SX));})),
       b.skip&&b.skip.length?el('div',{class:'small muted'},`ไม่ต้องวาง (ไม่นับ): ${b.skip.map(lbl).join(', ')}`):null,
       b.exempt.length?el('div',{class:'small muted'},'ยกเว้น = ของทั้งระบบไม่พอให้ทุกสาขา · สาขาที่ได้ยกเว้นเรียงจาก Tier C ก่อน แล้ว B และ A'):null);};
   // skin type x colour for one branch: green = sold and in stock, grey = in stock not sold yet, red = sold and out (refill) · red says where else it can be pulled from
@@ -1157,14 +1164,14 @@ function viewFocus(){
       const bar=r.st==null?el('span',{class:'muted'},'–'):el('span',{class:'stc'},el('span',{class:'stb'},el('i',{style:`width:${Math.min(100,r.st*100)}%;background:${c}`}),r.gs!=null?el('em',{style:`left:${Math.min(100,r.gs*100)}%`,title:`ค่าเฉลี่ยกลุ่ม ${r.g} ${pct(r.gs,0)}`}):null),el('b',{class:'num',style:`color:${c}`},pct(r.st,0)));
       box.append(el('button',{type:'button',class:'fir'+(op?' open':''),'aria-expanded':String(op),onclick:()=>{S.fiOpen[r.i]=!op;render();}},
         el('span',{class:'fph'},ph?el('img',{src:ph,alt:''}):null),
-        el('span',{class:'fnm'},el('b',{},(op?'▾ ':'▸ ')+lbl(r.i)),el('small',{},r.g||'')),
+        el('span',{class:'fnm'},el('b',{},(op?'▾ ':'▸ ')+lbl(r.i)),el('small',{},r.g||''),verBox(r.i,r.bs.map(x=>x.b.code),P,SX)),
         el('span',{class:'r num'},fmt(r.left)),el('span',{class:'r num'},r.sold==null?'–':fmt(r.sold)),el('span',{class:'r num muted c-tot'},r.tot==null?'–':fmt(r.tot)),
         bar,el('span',{class:'spd',style:`background:${c}`},r.speed||'n/a'),
         el('span',{class:'r num c-sh'},r.share==null?'–':pct(r.share,1)),el('span',{class:'r num c-ns'},r.ns?el('b',{},fmt(r.ns)):'–'),
         el('span',{class:'r num c-nb'},String(r.nbr),r.gap?el('span',{class:'gp'},` ขาด ${r.gap}`):null)));
       if(op){const O={miss:0,ex:1,have:2},bs=r.bs.slice().sort((x,y)=>O[x.st]-O[y.st]||((y.sold||0)-(x.sold||0)));
         S.fiBr=S.fiBr||{};const selB=S.fiBr[r.i]&&r.bs.some(x=>x.b.code===S.fiBr[r.i])?S.fiBr[r.i]:null;
-        const grid=el('div',{class:'ftiles','data-place':'1'},...bs.map(x=>{const t=tile(x.b.code,x.st,x.sold,x.left,(x.st==='miss'?'ขาด · ':x.st==='ex'?'ยกเว้น · ':'')+MAIN[x.b.code].s,x.idle,sumTags(r.i,x.b.code));if(!mine(x.b.code))t.classList.add('oth');
+        const grid=el('div',{class:'ftiles','data-place':'1'},...bs.map(x=>{const t=tile(x.b.code,x.st,x.sold,x.left,(x.st==='miss'?'ขาด · ':x.st==='ex'?'ยกเว้น · ':'')+MAIN[x.b.code].s,x.idle,el('div',{},sumTags(r.i,x.b.code)||'',verBox(r.i,[x.b.code],P,SX)||''));if(!mine(x.b.code))t.classList.add('oth');
             t.classList.add('pick');if(selB===x.b.code)t.classList.add('on');t.tabIndex=0;t.title='กดเพื่อดูหนังและสีของสาขานี้ · กดอีกครั้งเพื่อปิด';
             const f=()=>{S.fiBr[r.i]=selB===x.b.code?null:x.b.code;S.fiChip=null;render();};t.addEventListener('click',f);t.addEventListener('keydown',e=>{if(e.key==='Enter')f();});return t;}));
         if(selB)grid.append(drawer(r.i,selB));
