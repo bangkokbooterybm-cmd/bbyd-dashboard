@@ -103,6 +103,8 @@ main{padding:12px 10px 30px}header{flex-wrap:wrap;gap:8px}h1{font-size:21px}.hs{
 .lot td:nth-child(2)::before{content:'เลขใบแรก';display:block;font-size:11px;color:#6F6A5F}.lot td:nth-child(3)::before{content:'เลขใบสุดท้าย';display:block;font-size:11px;color:#6F6A5F}
 .modal{padding:8px}.modal>div{max-width:100%}#msg{left:10px;right:10px}
 }
+.near td,.near th{text-align:left}.near tr.soon td{color:#b3261e;font-weight:600}
+@media(max-width:760px){.near td,.near th{padding:4px 3px;font-size:13px}}
 </style></head><body>
 <div id="root"></div><div id="msg"></div>
 <script>
@@ -186,7 +188,7 @@ function render(){
  if(PG==='use'&&!E)PG='home';
  const head=`จระเข้พอใช้อีก ${S.cover.croc==null?'–':Math.floor(S.cover.croc)} วัน · งู ${S.cover.snake==null?'–':Math.floor(S.cover.snake)} วัน · ${S.short.length} สาขาต่ำกว่าขั้นต่ำ`;
  const old=P.filter(p=>p.used&&!p.use).length;
- const body={home:()=>cards2(S)+todo(S),use:()=>useCard(S),br:()=>matrix2(S)+useFirst(S),flow:()=>requests(S)+(E?apply2()+recv2(S)+moveCard(S):''),stat:()=>calendar2(S)+monthly2(S)+(old?`<section class="card"><h2>ใบเก่า ${old.toLocaleString()} ใบ <span>บอร์ดไม่รู้ว่าลงบัญชีหรือยัง</span></h2></section>`:'')}[PG]();
+ const body={home:()=>nearBox(S)+cards2(S)+todo(S),use:()=>useCard(S),br:()=>matrix2(S)+useFirst(S),flow:()=>requests(S)+(E?apply2()+recv2(S)+moveCard(S):''),stat:()=>calendar2(S)+monthly2(S)+(old?`<section class="card"><h2>ใบเก่า ${old.toLocaleString()} ใบ <span>บอร์ดไม่รู้ว่าลงบัญชีหรือยัง</span></h2></section>`:'')}[PG]();
  root.innerHTML=`<div class="app"><nav><div class="lg">B<small>CITES BOARD</small></div><button class="burger" data-a="burger">☰ เมนู</button><div class="me"><b>${esc(D.name)}</b>${E?'ทำรายการได้':'ดูอย่างเดียว'}</div>
  <div class="h">MENU</div>${PAGES.filter(([k])=>E||k!=='use').map(([k,n])=>`<a class="${k===PG?'on':''}" data-pg="${k}">${n}</a>`).join('')}
  <div class="ft"><button data-a="reload">↻ โหลดใหม่</button><button data-a="out">ออกจากระบบ</button></div></nav>
@@ -194,6 +196,11 @@ function render(){
  ${body}</main></div>`;
  window.scrollTo(0,y);if(PG==='use')pickList();if(PG==='flow'){recvPreview();applySum()}}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-pg]');if(a){nav(a.dataset.pg);return}const d=e.target.closest('[data-day]');if(d){DAY=d.dataset.day==='un'?'un':+d.dataset.day;render()}});
+// กล่องใบใกล้หมดอายุ บนสุดของภาพรวม (พี่โจ้ 25 ธ.ค. 69): ใน 30 วัน ใกล้สุดก่อน แดงเฉพาะเหลือไม่ถึง 14 วัน
+function nearBox(S){
+ const g={};S.near.forEach(p=>{const k=[+p.exp,p.sp,p.t,p.br].join('|');(g[k]=g[k]||{p,n:0}).n+=p.q});
+ const L=Object.values(g).sort((a,b)=>(a.p.exp-b.p.exp)||a.p.br.localeCompare(b.p.br));
+ return `<section class="card" id="s-near"><h2>ใบใกล้หมดอายุ <span>ภายใน 30 วัน · ${Q(S.near)} ใบ</span></h2>${L.length?`<table class="ds fl near"><tr><th>วันหมดอายุ</th><th>ประเภท</th><th>จำนวนใบ</th><th>สาขาที่ถือ</th><th>เหลือ</th></tr>${L.map(({p,n})=>{const d=Math.ceil(days(p.exp,S.now));return `<tr class="${d<14?'soon':''}"><td>${dmy(p.exp)}</td><td>${TH[p.sp]} ${esc(p.t)}</td><td>${n}</td><td>${esc(p.br)}</td><td>${d} วัน</td></tr>`}).join('')}</table>`:'<div class="note">ไม่มีใบหมดอายุใน 30 วัน</div>'}</section>`}
 function cards2(S){return `<div class="k2">${SPS.map(s=>`<div><h3>${TH[s]}</h3><span>เหลือ<b style="${S.tot[s]<S.mn[s]?'color:#b3261e':''}">${S.tot[s]}</b><small>/ ขั้นต่ำ ${S.mn[s]}</small></span><span>พอใช้<b style="${S.cover[s]!=null&&S.cover[s]<14?'color:#b3261e':''}">${S.cover[s]==null?'–':Math.floor(S.cover[s])}</b>วัน</span><span>ใช้เฉลี่ย<b>${Math.round(S.rate[s]*30)}</b>ใบ/เดือน</span></div>`).join('')}</div>`}
 function todo(S){
  const E=D.level.edit,li=a=>a.join(''),box=(cls,h,n,body,go,label)=>`<div class="td ${cls}"><h4>${h}<em>${n}</em></h4><ul>${body}</ul>${go?`<button data-go="${go}">${label}</button>`:''}</div>`;
