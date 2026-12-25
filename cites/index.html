@@ -384,7 +384,7 @@ function parseNote(raw){
  const src=prod.join(' ')||t,sp=/snake|python|งู/i.test(src)?'snake':/croc|จระเข้/i.test(src)?'croc':/snake|python|หนังงู/i.test(t)?'snake':/croc|จระเข้/i.test(t)?'croc':'';
  if(sp)o.sp=sp;const ty=typeOf(src,sp);if(ty)o.t=ty;
  return o}
-const wipeUse=()=>{use={photos:use.photos,note:use.note}}; // ค่าของลูกค้าคนก่อนต้องไม่ค้าง (25 ธ.ค. 69)
+const wipeUse=()=>{use={photos:use.photos,note:use.note,lastNote:use.lastNote}}; // ค่าของลูกค้าคนก่อนต้องไม่ค้าง (25 ธ.ค. 69)
 function readUse(){const m={br:'u-br',use:'u-use',fl:'u-fl',air:'u-air',prod:'u-prod',sp:'u-sp',t:'u-t',no:'u-no',find:'u-find',name:'u-name',pass:'u-pass',nat:'u-nat',addr:'u-addr',ch:'u-ch',note:'u-note'};Object.entries(m).forEach(([k,id])=>{if(el(id)&&!(k==='no'&&!el('u-br').value))use[k]=el(id).value})}
 function shrink(file){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.78))};img.onerror=no;img.src=u})}
 async function setPhoto(k,file){try{use.photos[k]=await shrink(file)}catch(e){say('เปิดรูปไม่ได้',1);return}const l=document.querySelector(`[data-ph="${k}"]`),i=l.querySelector('input');l.innerHTML=`<img src="${use.photos[k]}" alt="">`;l.appendChild(i)}
@@ -452,11 +452,14 @@ document.addEventListener('change',async e=>{const t=e.target;
  else if(t.id==='u-t'){readUse();use.no='';pickList()}
  else if(t.id==='u-br'){const keepNo=use.fromPhoto&&use.no;readUse();use.no=keepNo||'';pickList()}
  else if(t.id==='u-no'){use.fromPhoto=false;pickNo()}
- else if(t.id==='u-note'){readUse();wipeUse();const o=parseNote(t.value);Object.entries(o).forEach(([k,v])=>{if(v)use[k]=v});if(use.sp&&!TY[use.sp].includes(use.t))use.t=TY[use.sp][0];use.no='';render()}
+ else if(t.id==='u-note'){readUse();wipeUse();if(t.value.trim())use.lastNote=t.value;const o=parseNote(t.value);Object.entries(o).forEach(([k,v])=>{if(v)use[k]=v});if(use.sp&&!TY[use.sp].includes(use.t))use.t=TY[use.sp][0];use.no='';render()}
  else if(t.dataset.file&&t.files[0])setPhoto(t.dataset.file,t.files[0]);
  else if(t.dataset.plan){await write('plan',{month:t.dataset.plan,sp:t.dataset.sp,v:t.value.trim()},'บันทึกแผนแล้ว')}
 });
 let hover='';document.addEventListener('mouseover',e=>{const l=e.target.closest&&e.target.closest('[data-ph]');hover=l?l.dataset.ph:''});
+// วางโน้ตลูกค้าคนใหม่ (แทนทั้งช่อง) = ล้างรูปของคนก่อนด้วย (พี่โจ้ 25 ธ.ค. 69)
+document.addEventListener('paste',e=>{const t=e.target;if(t.id!=='u-note')return;const s=((e.clipboardData||{}).getData?e.clipboardData.getData('text/plain'):'').trim();if(!s||!use.lastNote||use.lastNote.trim()===s)return;
+ if(t.value.trim()&&!(t.selectionStart===0&&t.selectionEnd===t.value.length))return;use.photos={};setTimeout(()=>t.blur())});
 document.addEventListener('paste',e=>{if(!hover)return;const f=[...(e.clipboardData||{}).files||[]].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();setPhoto(hover,f)}});
 // ---------- อ่านค่าจากโน้ตและรูป (ทำในเครื่องผู้ใช้ รูปไม่ถูกส่งออกไปไหน) ----------
 const LIBD=new URL('lib/',location.href).href,LIB={t:LIBD+'tesseract.min.js',z:LIBD+'zxing.min.js'}; // โปรแกรมอ่านอยู่บนเว็บเราเอง
