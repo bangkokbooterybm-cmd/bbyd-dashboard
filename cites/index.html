@@ -103,7 +103,7 @@ main{padding:12px 10px 30px}header{flex-wrap:wrap;gap:8px}h1{font-size:21px}.hs{
 .lot td:nth-child(2)::before{content:'เลขใบแรก';display:block;font-size:11px;color:#6F6A5F}.lot td:nth-child(3)::before{content:'เลขใบสุดท้าย';display:block;font-size:11px;color:#6F6A5F}
 .modal{padding:8px}.modal>div{max-width:100%}#msg{left:10px;right:10px}
 }
-.near td,.near th{text-align:left}.near tr.soon td{color:#b3261e;font-weight:600}
+.near td,.near th{text-align:left}.near tr.soon td{color:#b3261e;font-weight:600}.near tr.ship td{color:#8a857a}.near em{font-style:normal;font-size:11px;background:#e6e4de;color:#6F6A5F;border-radius:999px;padding:1px 8px}
 @media(max-width:760px){.near td,.near th{padding:4px 3px;font-size:13px}}
 </style></head><body>
 <div id="root"></div><div id="msg"></div>
@@ -146,7 +146,7 @@ async function load(first,keep){
  const j=await call('read');
  if(!j.ok){if(['bad','off','nocites'].includes(j.e))ls.del(K);if(D&&!first){say(ERR[j.e]||ERR.server,1);return false}login(ERR[j.e]||ERR.server);return false}
  ls.set(K,code);D=j;LOADED=Date.now();
- P=D.permits.map(a=>({sp:a[0],no:a[1],t:a[2],iss:D_(a[3]),exp:D_(a[4]),st:a[5],fl:D_(a[6]),br:a[7]||'HQOF',use:D_(a[8]),book:a[9],pic:a[10],q:a[11]||1}));
+ P=D.permits.map(a=>({sp:a[0],no:a[1],t:a[2],iss:D_(a[3]),exp:D_(a[4]),st:a[5],fl:D_(a[6]),br:a[7]||'HQOF',use:D_(a[8]),book:a[9],pic:a[10],q:a[11]||1,ship:!!a[12]}));
  const prev={};
  P.forEach(p=>{p.used=p.st==='ใช้ไปแล้ว';p.live=(p.st==='ปกติ'||p.st==='ใกล้หมดอายุ')&&(!p.exp||p.exp>=NOW());if(!p.live)p.q=1;p.ud=p.use||p.fl;p.est=false;
   if(!p.used)return;
@@ -171,10 +171,10 @@ function stats(){
  SPS.forEach(s=>{tot[s]=Q(live.filter(p=>p.sp===s));rate[s]=win.filter(p=>p.sp===s).length/90;cover[s]=rate[s]?tot[s]/rate[s]:null;
   TY[s].forEach(t=>{const r=win.filter(p=>p.sp===s&&p.t===t).length/90,n=Q(live.filter(p=>p.sp===s&&p.t===t));if(r&&n/r<14)low.push([n/r,s,t,n])})});
  low.sort((a,b)=>a[0]-b[0]);
- const near=live.filter(p=>p.exp&&days(p.exp,now)<=30);
+ const near=live.filter(p=>p.exp&&days(p.exp,now)<=30),urg=near.filter(p=>!p.ship); // ใบจองให้ shipment ไม่นับเป็นเรื่องด่วน
  const open=D.req.filter(r=>r.status==='รอเข้า'),late=open.filter(r=>r.expected&&D_(r.expected)<now);
  const unbooked=P.filter(p=>p.used&&p.use&&!p.book);
- return {now,live,win,have,H,low,mn,shortSp,short,tot,rate,cover,near,open,late,unbooked}}
+ return {now,live,win,have,H,low,mn,shortSp,short,tot,rate,cover,near,urg,open,late,unbooked}}
 // ---------- หน้า ---------- (เมนู 5 หน้า)
 let PG='home',DAY=0;
 const PAGES=[['home','ภาพรวม'],['use','ตัดใช้ใบ'],['br','สาขา'],['flow','ยื่น-รับ-กระจาย'],['stat','สถิติ']];
@@ -197,17 +197,18 @@ function render(){
  window.scrollTo(0,y);if(PG==='use')pickList();if(PG==='flow'){recvPreview();applySum()}}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-pg]');if(a){nav(a.dataset.pg);return}const d=e.target.closest('[data-day]');if(d){DAY=d.dataset.day==='un'?'un':+d.dataset.day;render()}});
 // กล่องใบใกล้หมดอายุ บนสุดของภาพรวม (พี่โจ้ 25 ธ.ค. 69): ใน 30 วัน ใกล้สุดก่อน แดงเฉพาะเหลือไม่ถึง 14 วัน
+const canShip=()=>D.level.edit&&D.permits.some(a=>a.length>12); // ปุ่มติ๊กขึ้นเมื่อสคริปต์หลังบ้านรองรับแล้ว
 function nearBox(S){
- const g={};S.near.forEach(p=>{const k=[+p.exp,p.sp,p.t,p.br].join('|');(g[k]=g[k]||{p,n:0}).n+=p.q});
- const L=Object.values(g).sort((a,b)=>(a.p.exp-b.p.exp)||a.p.br.localeCompare(b.p.br));
- return `<section class="card" id="s-near"><h2>ใบใกล้หมดอายุ <span>ภายใน 30 วัน · ${Q(S.near)} ใบ</span></h2>${L.length?`<table class="ds fl near"><tr><th>วันหมดอายุ</th><th>ประเภท</th><th>จำนวนใบ</th><th>สาขาที่ถือ</th><th>เหลือ</th></tr>${L.map(({p,n})=>{const d=Math.ceil(days(p.exp,S.now));return `<tr class="${d<14?'soon':''}"><td>${dmy(p.exp)}</td><td>${TH[p.sp]} ${esc(p.t)}</td><td>${n}</td><td>${esc(p.br)}</td><td>${d} วัน</td></tr>`}).join('')}</table>`:'<div class="note">ไม่มีใบหมดอายุใน 30 วัน</div>'}</section>`}
+ const g={},B=canShip();S.near.forEach(p=>{const k=[+p.exp,p.sp,p.t,p.br,p.ship?1:0].join('|');(g[k]=g[k]||{p,n:0,ids:[]}).n+=p.q;g[k].ids.push(p.sp+':'+p.no)});
+ const L=Object.values(g).sort((a,b)=>(a.p.ship-b.p.ship)||(a.p.exp-b.p.exp)||a.p.br.localeCompare(b.p.br));
+ return `<section class="card" id="s-near"><h2>ใบใกล้หมดอายุ <span>ภายใน 30 วัน · ${Q(S.near)} ใบ</span></h2>${L.length?`<table class="ds fl near"><tr><th>วันหมดอายุ</th><th>ประเภท</th><th>จำนวนใบ</th><th>สาขาที่ถือ</th><th>เหลือ</th>${B?'<th></th>':''}</tr>${L.map(({p,n,ids})=>{const d=Math.ceil(days(p.exp,S.now));return `<tr class="${p.ship?'ship':d<14?'soon':''}"><td>${dmy(p.exp)}</td><td>${TH[p.sp]} ${esc(p.t)}${p.ship?' <em>shipment</em>':''}</td><td>${n}</td><td>${esc(p.br)}</td><td>${d} วัน</td>${B?`<td><button data-a="ship" data-ids="${esc(ids.join(','))}" data-on="${p.ship?'':1}">${p.ship?'ยกเลิก shipment':'เป็นของ shipment'}</button></td>`:''}</tr>`}).join('')}</table>`:'<div class="note">ไม่มีใบหมดอายุใน 30 วัน</div>'}</section>`}
 function cards2(S){return `<div class="k2">${SPS.map(s=>`<div><h3>${TH[s]}</h3><span>เหลือ<b style="${S.tot[s]<S.mn[s]?'color:#b3261e':''}">${S.tot[s]}</b><small>/ ขั้นต่ำ ${S.mn[s]}</small></span><span>พอใช้<b style="${S.cover[s]!=null&&S.cover[s]<14?'color:#b3261e':''}">${S.cover[s]==null?'–':Math.floor(S.cover[s])}</b>วัน</span><span>ใช้เฉลี่ย<b>${Math.round(S.rate[s]*30)}</b>ใบ/เดือน</span></div>`).join('')}</div>`}
 function todo(S){
  const E=D.level.edit,li=a=>a.join(''),box=(cls,h,n,body,go,label)=>`<div class="td ${cls}"><h4>${h}<em>${n}</em></h4><ul>${body}</ul>${go?`<button data-go="${go}">${label}</button>`:''}</div>`;
  const a=li(S.low.slice(0,4).map(([d,s,t,n])=>`<li><b>${TH[s]} ${t}</b> เหลือ ${n} · พอ ${Math.floor(d)} วัน</li>`))||'<li class="ok">ทุกประเภทพอเกิน 14 วัน</li>';
  const b=li(S.short.slice(0,4).map(([k,br])=>`<li><b>${br}</b> ขาด ${k} ใบ</li>`))||'<li class="ok">ครบทุกสาขา</li>';
  const c=li(S.late.slice(0,4).map(r=>`<li><b>${TH[r.species]} ${esc(r.type)}</b> ${r.qty-r.received} ใบ · คาด ${dm(D_(r.expected))}</li>`))||'<li class="ok">ยังไม่มีคำขอเลยกำหนด</li>';
- const by={};S.near.forEach(p=>{const k=+p.exp+'|'+p.br;by[k]=(by[k]||0)+p.q});
+ const by={};S.urg.forEach(p=>{const k=+p.exp+'|'+p.br;by[k]=(by[k]||0)+p.q});
  const d=li(Object.entries(by).sort().slice(0,4).map(([k,n])=>{const [t,br]=k.split('|');return `<li><b>${dm(new Date(+t))}</b> ${br} · ${n} ใบ</li>`}))||'<li class="ok">ไม่มีใบหมดใน 30 วัน</li>';
  const u=li(S.unbooked.slice(0,5).map(p=>`<li><b>${esc(sno(p))}</b> ${p.br} · ใช้ ${dm(p.use)} ${E?`<button data-a="book" data-sp="${p.sp}" data-no="${esc(p.no)}" style="float:right;padding:0 8px">ลงบัญชีแล้ว</button>`:''}</li>`))||`<li class="ok">${P.some(p=>p.used&&p.use)?'ใบที่ตัดผ่านบอร์ดลงครบ':'ยังไม่มีใบที่ตัดผ่านบอร์ด'}</li>`;
  const old=P.filter(p=>p.used&&!p.use).length,uo='';
@@ -252,7 +253,7 @@ function found(){
 function showFound(){const o=el('hs-out');if(!o)return;const h=found();o.innerHTML=h;o.classList.toggle('on',!!h)}
 function detail(p){
  const row=(k,v)=>`<tr><th>${k}</th><td>${v}</td></tr>`;
- modal(`<h2>ใบ ${esc(p.no)}</h2><table class="ds dt">${row('ชนิด · ประเภท',TH[p.sp]+' '+esc(p.t))}${row('จำนวน',p.q+' ชิ้น')}${row('สาขา',esc(p.br))}${row('สถานะ',stOf(p))}${row('วันออกใบ',dmy(p.iss))}${row('วันหมดอายุ',dmy(p.exp))}${row('วันที่ใช้จริง',dmy(p.use))}${row('วันบิน',dmy(p.fl))}${row('ลงบัญชี',p.book?'ลงแล้ว':p.use?'ยังไม่ลง':'บอร์ดไม่มีข้อมูล')}</table>${p.pic&&D.level.pic?`<button data-a="photo" data-sp="${p.sp}" data-no="${esc(p.no)}">ดูรูปหลักฐาน</button>`:''}`)}
+ modal(`<h2>ใบ ${esc(p.no)}</h2><table class="ds dt">${row('ชนิด · ประเภท',TH[p.sp]+' '+esc(p.t))}${row('จำนวน',p.q+' ชิ้น')}${row('สาขา',esc(p.br))}${row('สถานะ',stOf(p)+(p.ship?' · shipment':''))}${row('วันออกใบ',dmy(p.iss))}${row('วันหมดอายุ',dmy(p.exp))}${row('วันที่ใช้จริง',dmy(p.use))}${row('วันบิน',dmy(p.fl))}${row('ลงบัญชี',p.book?'ลงแล้ว':p.use?'ยังไม่ลง':'บอร์ดไม่มีข้อมูล')}</table>${p.live&&canShip()?`<button data-a="ship" data-ids="${esc(p.sp+':'+p.no)}" data-on="${p.ship?'':1}">${p.ship?'ยกเลิก shipment':'เป็นของ shipment'}</button>`:''}${p.pic&&D.level.pic?`<button data-a="photo" data-sp="${p.sp}" data-no="${esc(p.no)}">ดูรูปหลักฐาน</button>`:''}`)}
 function branchAll(b){
  const f=new Date(2099,0,1),L=P.filter(p=>p.live&&p.br===b).sort((x,y)=>(x.exp||f)-(y.exp||f));
  modal(`<h2>${esc(b)} <span>${Q(L)} ใบคงเหลือ · เรียงวันหมดอายุ</span></h2><table class="ds fl"><tr><th>เลขใบ</th><th style="text-align:left">ชนิด · ประเภท</th><th>ออกใบ</th><th>หมดอายุ</th></tr>${L.map(p=>`<tr data-a="detail" data-sp="${p.sp}" data-no="${esc(p.no)}"><td>${esc(p.no)}</td><td class="l">${TH[p.sp]} ${esc(p.t)}${p.q>1?' ×'+p.q:''}</td><td>${dmy(p.iss)}</td><td>${dmy(p.exp)}</td></tr>`).join('')}</table>`)}
@@ -267,7 +268,7 @@ function dailyText(){
  if(S.low.length)w.push('ควรยื่นขอ (พอใช้ไม่ถึง 14 วัน): '+S.low.map(([d,s,t,n])=>`${TH[s]} ${t} เหลือ ${n}`).join(', '));
  if(S.short.length)w.push(`สาขาต่ำกว่าขั้นต่ำ ${S.short.length} สาขา (ขาดมากสุด ${S.short.slice(0,3).map(([k,b])=>b+' '+k).join(', ')})`);
  if(S.late.length)w.push(`คำขอเลยวันคาด ${S.late.length} รายการ`);
- if(S.near.length)w.push(`ใบหมดอายุใน 30 วัน ${Q(S.near)} ใบ`);
+ if(S.urg.length)w.push(`ใบหมดอายุใน 30 วัน ${Q(S.urg)} ใบ`);
  L.push('ต้องดู:',...(w.length?w.map(x=>'- '+x):['- ไม่มี']));
  if(!u.croc.length&&!u.snake.length)L.push('⚠ ของเมื่อวานยังไม่มีการลงใบในบอร์ด เช็กว่าลงครบหรือยัง');
  else if(unbook)L.push(`⚠ ใบของเมื่อวานยังไม่ลงบัญชี ${unbook} ใบ`);
@@ -426,6 +427,7 @@ document.addEventListener('click',async ev=>{
  if(a==='daycopy'){const x=el('day-t');let ok=true;try{await navigator.clipboard.writeText(x.value)}catch(e){x.select();ok=document.execCommand('copy')}el('day-st').textContent=ok?'คัดลอกแล้ว':'คัดลอกไม่สำเร็จ เลือกข้อความแล้วกด Ctrl+C';return}
  if(a==='mvstep'){const id=d.id,k=id.split('|').slice(1).join('|');if(+d.d>0&&(MVA.tot[k]||0)>=MVA.av[k].free)return;MV.edit[id]=Math.max(0,(MVA.val[id]||0)+ +d.d);moveDraw();return}
  if(a==='out'){ls.del(K);code='';D=null;login();return}
+ if(a==='ship'){const m=b.closest('.modal');if(m)m.remove();for(const x of d.ids.split(',')){const c=x.indexOf(':');if(!await write('ship',{sp:x.slice(0,c),no:x.slice(c+1),on:d.on?1:0},d.on?'ติ๊กเป็นของ shipment แล้ว':'ยกเลิก shipment แล้ว'))break}return}
  if(a==='book'){if(!await pull())return;await write('book',{sp:d.sp,no:d.no},'บันทึกว่าลงบัญชีแล้ว');return}
  if(a==='reqdate'){const v=prompt('วันคาดว่าจะได้ (วว/ดด/ปปปป)');if(v)await write('reqset',{id:d.id,expected:v.trim()},'แก้วันคาดแล้ว');return}
  if(a==='reqcancel'){if(confirm('ยกเลิกคำขอนี้?'))await write('reqset',{id:d.id,cancel:1},'ยกเลิกคำขอแล้ว');return}
