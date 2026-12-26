@@ -319,7 +319,7 @@ function moveDraw(focus){const b=el('mv-body');if(!b)return;const y=window.scrol
 function useCard(S){
  const brs=Object.keys(D.min).map(b=>[b,b]);
  return `<section class="card" id="a-use"><h2>ง · ใช้ใบ <span>วางข้อความโน้ต LINE → ระบบเติมช่อง → ตรวจ → ยืนยัน</span></h2><div class="use"><div><textarea id="u-note" placeholder="วางข้อความจากโน้ต LINE ที่นี่">${esc(use.note||'')}</textarea><div class="ph">${[['cites','รูปใบ CITES'],['passport','รูปพาสปอร์ต'],['product','รูปสินค้า']].map(([k,t])=>`<div class="phb"><small>แนบ${t}</small><label data-ph="${k}">${use.photos[k]?`<img src="${use.photos[k]}" alt="${t}">`:'กดหรือวางรูป'}<input type="file" accept="image/*" data-file="${k}"></label></div>`).join('')}</div><div class="note">กดช่องรูปเพื่อเลือกไฟล์ หรือชี้ที่ช่องแล้ววาง (Ctrl+V)</div><div class="rd"><button class="pri" id="u-read">อ่านค่า</button><span id="u-read-st"></span></div><div class="note">อ่านในเครื่องนี้ ไม่ส่งรูปออกไปอ่านที่อื่น</div></div>
- <div><div class="f"><label>สาขา</label><select id="u-br">${opt([['','– เลือก –'],...brs],use.br)}</select><label>วันที่ใช้จริง (วันซื้อ)</label><input id="u-use" value="${esc(use.use||'')}" placeholder="วว/ดด/ปปปป"><label>Flight Date</label><input id="u-fl" value="${esc(use.fl||'')}" placeholder="วว/ดด/ปปปป"><label>สนามบิน / เที่ยวบิน</label><input id="u-air" value="${esc(use.air||'')}"><label>สินค้า / บาร์โค้ด</label><textarea id="u-prod" rows="${Math.max(2,String(use.prod||'').split('\n').length)}" style="width:100%;box-sizing:border-box;font:inherit;resize:vertical">${esc(use.prod||'')}</textarea><label>ชนิด · ประเภท</label><div style="display:flex;gap:8px"><select id="u-sp">${spOpt(use.sp||'croc')}</select><select id="u-t">${opt(TY[use.sp||'croc'].map(t=>[t,t]),use.t||'Bag')}</select></div><label>เลขใบที่จะตัด</label><div><input id="u-find" placeholder="พิมพ์ค้นเลขใบ" autocomplete="off" value="${esc(use.find||'')}"><select id="u-no"></select><div class="lock" id="u-warn" style="display:none"></div></div><label>ชื่อลูกค้า</label><input id="u-name" value="${esc(use.name||'')}"><label>Passport No</label><input id="u-pass" value="${esc(use.pass||'')}"><label>ประเทศ</label><input id="u-nat" value="${esc(use.nat||'')}"><label>ที่อยู่</label><input id="u-addr" value="${esc(use.addr||'')}"><label>ช่องทางจัดส่ง / Email</label><input id="u-ch" value="${esc(use.ch||'')}"></div><div class="act"><button data-a="uclear">ล้าง</button><button class="pri" data-a="use">ยืนยันใช้ใบ</button></div></div></div>${picsList()}</section>`}
+ <div><div class="f"><label>สาขา</label><select id="u-br">${opt([['','– เลือก –'],...brs],use.br)}</select><label>วันที่ใช้จริง (วันซื้อ)</label><input id="u-use" value="${esc(use.use||'')}" placeholder="วว/ดด/ปปปป"><label>Flight Date</label><input id="u-fl" value="${esc(use.fl||'')}" placeholder="วว/ดด/ปปปป"><label>สนามบิน / เที่ยวบิน</label><input id="u-air" value="${esc(use.air||'')}"><label>สินค้า / บาร์โค้ด</label><textarea id="u-prod" rows="${Math.max(2,String(use.prod||'').split('\n').length)}" style="width:100%;box-sizing:border-box;font:inherit;resize:vertical">${esc(use.prod||'')}</textarea>${itemList()}<label>ชนิด · ประเภท</label><div style="display:flex;gap:8px"><select id="u-sp">${spOpt(use.sp||'croc')}</select><select id="u-t">${opt(TY[use.sp||'croc'].map(t=>[t,t]),use.t||'Bag')}</select></div><label>เลขใบที่จะตัด</label><div><input id="u-find" placeholder="พิมพ์ค้นเลขใบ" autocomplete="off" value="${esc(use.find||'')}"><select id="u-no"></select><div class="lock" id="u-warn" style="display:none"></div></div><label>ชื่อลูกค้า</label><input id="u-name" value="${esc(use.name||'')}"><label>Passport No</label><input id="u-pass" value="${esc(use.pass||'')}"><label>ประเทศ</label><input id="u-nat" value="${esc(use.nat||'')}"><label>ที่อยู่</label><input id="u-addr" value="${esc(use.addr||'')}"><label>ช่องทางจัดส่ง / Email</label><input id="u-ch" value="${esc(use.ch||'')}"></div>${use.n?`<div class="lock">ตัดแล้ว ${use.n} ใบของลูกค้าคนนี้ · ชื่อ พาสปอร์ต ที่อยู่ เที่ยวบิน วันซื้อ สาขา ยังค้างไว้ · จบแล้วกด “ล้างฟอร์ม”</div>`:''}<div class="act"><button data-a="uclear">${use.n?'ล้างฟอร์ม (จบลูกค้าคนนี้)':'ล้าง'}</button><button class="pri" data-a="use">ยืนยันใช้ใบ</button></div></div></div>${picsList()}</section>`}
 function picsList(){
  if(!D.level.pic)return '';const L=P.filter(p=>p.pic).sort((a,b)=>b.use-a.use).slice(0,20);
  return L.length?`<div class="note">หลักฐานล่าสุด: ${L.map(p=>`<button data-a="photo" data-sp="${p.sp}" data-no="${esc(p.no)}">${esc(sno(p))} ${dm(p.use)}</button>`).join(' ')}</div>`:''}
@@ -423,6 +423,17 @@ function parseNote(raw){
  const src=prod.join(' ')||t,sp=/snake|python|งู/i.test(src)?'snake':/croc|จระเข้/i.test(src)?'croc':/snake|python|หนังงู/i.test(t)?'snake':/croc|จระเข้/i.test(t)?'croc':'';
  if(sp)o.sp=sp;const ty=typeOf(src,sp);if(ty)o.t=ty;
  return o}
+// หลายรายการในโน้ตเดียว: ช่องสินค้าแสดงทีละรายการ ชนิด/ประเภทตามรายการนั้น
+function setItem(i){const it=use.items&&use.items[i];if(!it)return;use.cur=i;use.prod=it.x;
+ const b=(it.x.toUpperCase().match(BCRE)||[])[0],s=it.x+' '+((b&&((D&&D.codes)||{})[b.slice(0,6)])||'');
+ const sp=/snake|python|งู/i.test(s)?'snake':/croc|จระเข้/i.test(s)?'croc':use.sp||'croc',ty=typeOf(s,sp);use.sp=sp;
+ use.t=ty&&TY[sp].includes(ty)?ty:TY[sp].includes(use.t)?use.t:TY[sp][0];use.no='';use.find=''}
+function afterUse(){const items=use.items,cur=use.cur||0;if(items&&items[cur])items[cur].done=true;
+ const keep={};['br','use','fl','air','ch','name','pass','nat','addr','note','lastNote','sp','t','kinds'].forEach(k=>{if(use[k]!==undefined)keep[k]=use[k]});
+ const photos={...use.photos};Object.keys(photos).forEach(k=>{if(k==='cites')delete photos[k]});
+ use={...keep,photos,items,n:(use.n||0)+1,no:'',find:'',prod:''};
+ const i=(items||[]).findIndex(x=>!x.done);if(i>=0)setItem(i)}
+function itemList(){const L=use.items||[];return L.length<2?'':'<div class="note" style="grid-column:1/-1;margin:0">'+L.map((x,i)=>`<div data-a="itemgo" data-i="${i}" style="cursor:pointer;padding:2px 0;${i===use.cur&&!x.done?'font-weight:700;color:#154734':''}">${x.done?'✓ ตัดแล้ว':i===use.cur?'➤':'○'} ${i+1}. ${esc(x.x)}</div>`).join('')+'</div>'}
 const wipeUse=()=>{use={photos:use.photos,note:use.note,lastNote:use.lastNote}}; // ค่าของลูกค้าคนก่อนต้องไม่ค้าง (25 ธ.ค. 69)
 function readUse(){const m={br:'u-br',use:'u-use',fl:'u-fl',air:'u-air',prod:'u-prod',sp:'u-sp',t:'u-t',no:'u-no',find:'u-find',name:'u-name',pass:'u-pass',nat:'u-nat',addr:'u-addr',ch:'u-ch',note:'u-note'};Object.entries(m).forEach(([k,id])=>{if(el(id))use[k]=el(id).value})}
 function shrink(file){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.78))};img.onerror=no;img.src=u})}
@@ -483,9 +494,10 @@ document.addEventListener('click',async ev=>{
  if(a==='mvclear'){MV.need={};MV.edit={};moveDraw();return}
  if(a==='move'){if(!await pull())return;const m=moveData(),n=m.reduce((x,y)=>x+y.n,0);if(!n){say(ERR.empty,1);return}if(!confirm(`โอน ${n} ใบ จาก HQOF ไปสาขา?`))return;const j=await write('move',{moves:m},r=>`โอนแล้ว ${r.n} ใบ${r.short?' · ของไม่พอ '+r.short+' ใบ':''}`);if(j){MV.need={};MV.edit={};moveDraw()}if(j&&j.list.length)modal(`<h2>ใบที่โอน ${j.n} ใบ</h2><table class="ds"><tr><th>สาขา</th><th>ชนิด</th><th>เลขใบ</th></tr>${j.list.sort((x,y)=>x.br.localeCompare(y.br)).map(x=>`<tr><td>${x.br}</td><td>${TH[x.sp]} ${x.t}</td><td>${esc(x.no)}</td></tr>`).join('')}</table>`);return}
  if(a==='uclear'){use={photos:{}};render();return}
+ if(a==='itemgo'){const i=+d.i;if(use.items&&use.items[i]&&!use.items[i].done){readUse();if(use.items[use.cur])use.items[use.cur].x=use.prod;setItem(i);render()}return}
  if(a==='use'){readUse();if(!await pull())return;readUse();if(use.no&&!P.some(p=>p.live&&p.sp===use.sp&&p.no===use.no)){say('ใบ '+use.no+' ใช้ไปแล้วหรือหมดอายุ เลือกใบใหม่',1);return}if(!use.no){say('เลือกเลขใบก่อน',1);return}if(!use.br){say('เลือกสาขาก่อน',1);return}if(!D_(use.use)){say(ERR.date,1);return}const w=[offBr(),sooner(),flyBad()].filter(Boolean).map(x=>'⚠ '+x+'\n').join('');if(!confirm(`${w}ตัดใบ ${sno({sp:use.sp,no:use.no},10)} สาขา ${use.br} วันที่ใช้ ${use.use}?`))return;
   const photos=Object.entries(use.photos).map(([kind,data])=>({kind:(use.kinds||{})[kind]||kind,data}));
-  const j=await write('use',{sp:use.sp,no:use.no,br:use.br,use:use.use,flight:use.fl,name:use.name,pass:use.pass,nat:use.nat,addr:use.addr,channel:[use.air,use.ch].filter(Boolean).join(' · '),product:String(use.prod||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).join(' | '),photos},r=>`ตัดใบแล้ว · เก็บรูป ${r.pics} รูป`);if(j){use={photos:{}};render()}return}
+  const j=await write('use',{sp:use.sp,no:use.no,br:use.br,use:use.use,flight:use.fl,name:use.name,pass:use.pass,nat:use.nat,addr:use.addr,channel:[use.air,use.ch].filter(Boolean).join(' · '),product:String(use.prod||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).join(' | '),photos},r=>`ตัดใบแล้ว · เก็บรูป ${r.pics} รูป`);if(j){readUse();afterUse();render();go('a-use')}return}
  if(a==='photo'){say('กำลังเปิดรูป…');const j=await call('photo',{sp:d.sp,no:d.no});if(!j.ok){say(ERR[j.e]||ERR.server,1);return}modal(`<h2>หลักฐาน ใบ ${esc(d.no)}</h2>${j.list.map(x=>`<div class="note">${esc(x.kind)}</div><img src="${x.data}" alt="">`).join('')}`)}
 });
 function modal(h){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div>${h}<div class="act"><button class="pri" data-close>ปิด</button></div></div>`;document.body.appendChild(m)}
@@ -497,7 +509,7 @@ document.addEventListener('change',async e=>{const t=e.target;
  else if(t.id==='u-t'){readUse();use.no='';pickList()}
  else if(t.id==='u-br'){const keepNo=use.no;readUse();use.no=keepNo||'';pickList()}
  else if(t.id==='u-no'){use.fromPhoto=false;pickNo()}
- else if(t.id==='u-note'){readUse();wipeUse();if(t.value.trim())use.lastNote=t.value;const o=parseNote(t.value),notes=o.notes;delete o.notes;Object.entries(o).forEach(([k,v])=>{if(v)use[k]=v});use.marks=notes;if(use.sp&&!TY[use.sp].includes(use.t))use.t=TY[use.sp][0];use.no='';render()}
+ else if(t.id==='u-note'){readUse();wipeUse();if(t.value.trim())use.lastNote=t.value;const o=parseNote(t.value),notes=o.notes;delete o.notes;Object.entries(o).forEach(([k,v])=>{if(v)use[k]=v});use.marks=notes;if(use.sp&&!TY[use.sp].includes(use.t))use.t=TY[use.sp][0];use.no='';const L=String(use.prod||'').split(/\n+/).filter(Boolean);if(L.length>1){use.items=L.map(x=>({x,done:false}));setItem(0)}render()}
  else if(t.dataset.file&&t.files[0])setPhoto(t.dataset.file,t.files[0]);
  else if(t.dataset.plan){await write('plan',{month:t.dataset.plan,sp:t.dataset.sp,v:t.value.trim()},'บันทึกแผนแล้ว')}
 });
@@ -589,16 +601,16 @@ async function readAll(){
  const words=s=>nrm(String(s).replace(/(^|\s)(MR|MRS|MS|MISS|MDM)\.?(?=\s)/gi,' ').split(/\s+/).sort().join(''));
  // ชื่อ/พาสปอร์ต/ประเทศ: รูปพาสปอร์ตมาก่อนโน้ต · ไม่ตรง = เตือน · ไม่มีรูปใช้โน้ต
  const fromPass=(k,v)=>{if(!v)return;const cur=use[k];if(cur&&words(cur)!==words(v)){if((use.typed||{})[k]){marksNew[k]=`ไม่ตรงกับรูปพาสปอร์ต: ${v}`;return}marksNew[k]=`ใช้ค่าจากรูปพาสปอร์ต · โน้ตเขียน: ${cur}`}use[k]=v};
- let fail='';
+ let fail='',o0='';
  try{
-  const o=parseNote(use.note||'');Object.assign(marksNew,o.notes);for(const k of ['br','use','fl','air','prod','name','pass','nat','addr','ch','sp','t'])if(o[k]&&!use[k])use[k]=o[k];
+  const o=parseNote(use.note||'');o0=o.prod;Object.assign(marksNew,o.notes);for(const k of ['br','use','fl','air','prod','name','pass','nat','addr','ch','sp','t'])if(o[k]&&!use[k])use[k]=o[k];
   let permit=null,permitMsg='ไม่ได้แนบรูปใบ CITES · เลือกเอง';
   // แต่ละรูปอ่านอิสระ: แนบสลับกล่องได้
   const have=Object.keys(use.photos),order=first=>[...have].sort((a,b)=>(b===first)-(a===first));
   if(have.length){
    st('กำลังอ่านบาร์โค้ด…');const bcs=[];
    for(const k of order('product')){try{const b=await readBarcode(use.photos[k]);if(b){bcs.push(b);if(!kinds[k])kinds[k]='product';break}}catch(e){}}
-   bcs.forEach(b=>{if(!(use.prod||'').toUpperCase().includes(b.toUpperCase()))use.prod=[use.prod,prodLine(b)].filter(Boolean).join('\n')});
+   bcs.forEach(b=>{if(![use.prod||''].concat((use.items||[]).map(x=>x.x)).join(' ').toUpperCase().includes(b.toUpperCase()))use.prod=[use.prod,prodLine(b)].filter(Boolean).join('\n')});
    if(!bcs.length&&use.photos.product)marksNew.prod='อ่านบาร์โค้ดจากรูปไม่ได้';
    st('กำลังโหลดตัวอ่าน…');await loadJs(LIB.t);const w=await Tesseract.createWorker('eng',1,{workerPath:LIBD+'worker.min.js',corePath:LIBD.slice(0,-1),langPath:LIBD.slice(0,-1)});
    try{
@@ -615,7 +627,8 @@ async function readAll(){
      permitMsg='อ่านเลขใบจากรูปไม่ได้ · เลือกเอง'}
    }finally{await w.terminate()}
   }
-  if(permit){use.sp=permit.sp;use.t=permit.t;use.no=permit.no;use.fromPhoto=true;use.find=''}else{use.no='';marksNew.no=permitMsg}
+  const NL=String(o0||'').split(/\n+/).filter(Boolean);if(NL.length>1){use.items=NL.map(x=>({x,done:false}));setItem(0)}
+   if(permit){use.sp=permit.sp;use.t=permit.t;use.no=permit.no;use.fromPhoto=true;use.find=''}else{use.no='';marksNew.no=permitMsg}
   if(use.sp&&!TY[use.sp].includes(use.t))use.t=TY[use.sp][0];
   for(const k of Object.keys(FIELDS))if(k!=='no'&&!use[k]&&!blankInNote(k,use.note,use.photos))marksNew[k]=marksNew[k]||'อ่านไม่ได้ · กรอกเอง';
  }catch(e){fail=e&&e.message==='lib'?'โหลดตัวอ่านไม่ได้ เช็กอินเทอร์เน็ตแล้วกดใหม่':(Object.keys(use.photos).length?'อ่านรูปไม่สำเร็จ กรอกเองได้':'อ่านโน้ตไม่สำเร็จ กรอกเองได้')}
