@@ -19,7 +19,7 @@
   var act_ = function (html) { return '<div class="spacer"></div><div class="act">' + html + '</div>'; };
 
   function say(text, kind) { V.msg = { text: text, kind: kind || '' }; var m = $('msg'); if (m) { m.hidden = false; m.className = 'msg ' + V.msg.kind; m.textContent = text; } }
-  function go(tab, screen, slip) { SCAN.stop(); V.tab = tab; V.screen = screen || ''; V.slip = slip || ''; V.picked = []; V.msg = null; render(); window.scrollTo(0, 0); }
+  function go(tab, screen, slip) { SCAN.stop(); V.tab = tab; V.screen = screen || ''; V.slip = slip || ''; V.picked = []; V.failed = []; V.msg = null; render(); window.scrollTo(0, 0); }
   async function act(action, args, then) {
     try {
       var r = await API.send(action, args);
@@ -245,7 +245,9 @@
     if (byOffice) V.picked = want.map(function (i) { return i.sn; });
     function body() {
       var got = s.items.filter(function (i) { return i.recv; }).length + V.picked.filter(function (sn) { return want.some(function (i) { return i.sn === sn; }); }).length;
-      $('list').innerHTML = (recvMode ? '<h3>ของในใบ · ได้แล้ว ' + got + '/' + s.items.length + '</h3><div class="prog"><i style="width:' + Math.round(got * 100 / s.items.length) + '%"></i></div>' : '') +
+      $('list').innerHTML = (V.failed || []).map(function (f, n) {
+        return '<div class="card bad"><div class="row"><img class="thumb" src="' + f.url + '" alt=""><div class="grow">รูป ' + esc(f.name) + ' อ่านไม่ผ่าน<br><button class="btn primary small" data-scan="' + n + '">สแกนชิ้นนี้</button><button class="btn small" data-unfail="' + n + '">เอาออก</button></div></div></div>';
+      }).join('') + (recvMode ? '<h3>ของในใบ · ได้แล้ว ' + got + '/' + s.items.length + '</h3><div class="prog"><i style="width:' + Math.round(got * 100 / s.items.length) + '%"></i></div>' : '') +
         (confirm ? '<p class="hint">กด ✕ ถ้าไม่ได้ส่งชิ้นนั้น</p>' : '') + s.items.map(function (i) {
         var on = V.picked.indexOf(i.sn) >= 0, right = '';
         if (confirm && !i.sent) right = on ? xbtn('data-t="' + i.sn + '"', 'ไม่ได้ส่งชิ้นนี้') : '<button class="btn small" data-t="' + i.sn + '">ใส่กลับ</button>';
@@ -258,13 +260,15 @@
       $('list').querySelectorAll('[data-t]').forEach(function (c) { c[c.tagName === 'INPUT' ? 'onchange' : 'onclick'] = function () {
         var k = V.picked.indexOf(c.dataset.t); if (k >= 0) V.picked.splice(k, 1); else V.picked.push(c.dataset.t); body();
       }; });
+      $('list').querySelectorAll('[data-scan]').forEach(function (c) { c.onclick = function () { V.failed.splice(+c.dataset.scan, 1); body(); $('live').scrollIntoView(); $('live').click(); }; });
+      $('list').querySelectorAll('[data-unfail]').forEach(function (c) { c.onclick = function () { V.failed.splice(+c.dataset.unfail, 1); body(); }; });
       var b = $('ok'); if (!b) return;
       b.disabled = !V.picked.length;
       if (confirm) b.textContent = 'ยืนยันโอนออก ' + V.picked.length + ' ชิ้น';
       else if (byOffice) b.textContent = 'กดรับแทน ' + V.picked.length + ' ชิ้น';
       else b.textContent = (got >= s.items.length ? 'รับครบ ' : 'รับบางส่วน ') + V.picked.length + ' ชิ้น';
     }
-    var html = card(s) + (recvMode && !byOffice ? scanBox(false) : '') +
+    var html = card(s) + (recvMode && !byOffice ? scanBox(true) : '') +
       (confirm ? select('approver', 'ผู้อนุมัติ', APPROVERS, s.approver) + select('reason', 'เหตุผลโอน', REASONS.slice(0, 4), s.reason) : '') +
       '<div id="list"></div>' +
       (st === 'wait_source' && V.tab === 'receive' ? '<pre>' + esc(BBY.notifyText(s, S.me.name)) + '</pre><button class="btn" id="notify">' + ic('copy') + ' คัดลอกข้อความแจ้งต้นทาง</button>' : '') +
@@ -277,7 +281,7 @@
         if (i && i.recv) return say(sn + ' รับแล้วโดย ' + i.recvBy, 'warn');
         if (V.picked.indexOf(sn) >= 0) return say('สแกนซ้ำ ' + sn, 'warn');
         V.picked.push(sn); body(); say(i ? 'ติ๊กแล้ว ' + sn : 'ชิ้นนี้ไม่อยู่ในใบ ' + sn, i ? '' : 'warn');
-      });
+      }, function (file) { (V.failed = V.failed || []).push({ name: file.name, url: URL.createObjectURL(file) }); body(); });
       if ($('ok')) $('ok').onclick = function () {
         this.disabled = true;
         if (confirm) act('confirmSend', { slip: s.id, items: V.picked, approver: $('approver').value, reason: $('reason').value }, function () { V.screen = 'sent'; });
