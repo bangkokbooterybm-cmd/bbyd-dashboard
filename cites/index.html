@@ -373,7 +373,7 @@ function parseNote(raw){
  const set=(k,v)=>{v=String(v||'').trim();if(v&&!o[k])o[k]=v};
  const LBL=/^(?:passport|p\/p|pp\b|พาสปอร์ต|หนังสือเดินทาง|name|customer|ชื่อ|address|add\.?\s*:|ที่อยู่|e-?mail|อีเมล|tel|phone|เบอร์|โทร|airport|สนามบิน|flight|เที่ยวบิน|วัน|date|purchase|สินค้า|product|model|รุ่น|country|nationality|ประเทศ|สัญชาติ|สาขา|branch|barcode|บาร์โค้ด)/i;
  const br=Object.keys(D.min).find(b=>new RegExp('(^|[^A-Za-z])'+b+'($|[^A-Za-z])','i').test(t));if(br)o.br=br;
- const prod=[],free=[],odd=[];let buy=null,fly=null,want='';
+ const prod=[],free=[],odd=[];let buy=null,fly=null,want='',item=-1;
  lines.forEach((l,n)=>{
   let m;const ds=datesIn(l);
   if((m=l.match(/(?:passport|p\/p|(?<![A-Za-z])pp(?![A-Za-z])|พาสปอร์ต|หนังสือเดินทาง)\s*(?:no\.?|number|เลขที่)?\s*[:：#.\-]?\s*([A-Za-z0-9][A-Za-z0-9 \-]{3,18})/i))){const w=m[1].trim().split(/\s+/);let v=w[0];if(/^[A-Za-z]{1,3}$/.test(v)&&w[1])v+=w[1];v=v.replace(/-/g,'').toUpperCase();if(/\d/.test(v)&&v.length>=5&&v.length<=12)set('pass',v)}
@@ -387,7 +387,7 @@ function parseNote(raw){
   if((m=l.match(/[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+/)))set('ch',m[0]);
   const nb=l.replace(new RegExp(BCRE.source,'gi'),' ');
   const iata=/flight|เที่ยวบิน|(?<![A-Z0-9])(?:TG|WE|PG|FD|SL|VZ|DD|CX|SQ|TR|EK|QR|EY|JL|NH|KE|OZ|CA|MU|CZ|HU|AK|MH|VN|VJ|LH|BA|AF|KL|LX|QF|AI|6E|SU)\s?\d{2,4}(?![A-Za-z0-9])/i.test(nb)?(nb.match(/(?<![A-Za-z0-9])(?!(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC|MON|TUE|WED|THU|FRI|SAT|SUN|FLY|DEP|ARR|ETD|ETA|THE|AND|VIA|FOR|AIR|NEW|MRS|PAX|THB|USD|VIP|REF|TAX|VAT)(?![A-Za-z]))[A-Z]{3}(?![A-Za-z0-9])/g)||[]):[];
-  if((m=nb.match(/(?:airport|สนามบิน)\s*[:：\-]?\s*(.+)/i)))set('apt',m[1]);else if(iata.length)set('apt',iata.join('-'));else if((m=l.match(/(?<![A-Z])(BKK|DMK|HKT|USM|CNX|KBV)(?![A-Z])|สุวรรณภูมิ|ดอนเมือง/)))set('apt',m[0]);
+  if((m=nb.match(/(?:airport|สนามบิน)\s*[:：\-]?\s*([^:：\-\s].*)/i)))set('apt',m[1]);else if(iata.length)set('apt',iata.join('-'));else if((m=l.match(/(?<![A-Z])(BKK|DMK|HKT|USM|CNX|KBV)(?![A-Z])|สุวรรณภูมิ|ดอนเมือง/)))set('apt',m[0]);
   if((m=nb.match(/(?:flight(?:\s*no\.?)?|เที่ยวบิน(?:ที่)?)\s*[:：\-]?\s*((?=[A-Z0-9]{0,1}[A-Z])[A-Z0-9]{2}\s?\d{2,4})(?![A-Za-z0-9\/])/i)||nb.match(/(?<![A-Z0-9])((?:TG|WE|PG|FD|SL|VZ|DD|CX|SQ|TR|EK|QR|EY|JL|NH|KE|OZ|CA|MU|CZ|HU|AK|MH|VN|VJ|LH|BA|AF|KL|LX|QF|AI|6E|SU)\s?\d{2,4})(?![A-Za-z0-9\/])/)))set('flno',m[1].toUpperCase().replace(/\s/g,''));
   const isFly=/flight|fly|depart|วันบิน|บินวันที่|เดินทาง/i.test(l)&&!/passport|หนังสือเดินทาง/i.test(l),isBuy=/วันที่\s*ซื้อ|วันซื้อ|ซื้อวันที่|purchase|date of (?:purchase|sale)|bought|buy/i.test(l),skip=/birth|dob|expir|issue|เกิด|หมดอายุ|ออกให้/i.test(l);
   for(let k=ds.length-1;k>=0;k--)if(ds[k].odd){if(isFly||want==='fly')odd.push([+ds[k].d,ds[k].odd]);else ds.splice(k,1)}   // ปีแบบ 2527 รับเฉพาะบรรทัดวันบิน (บรรทัดอื่นอาจเป็นวันเกิด)
@@ -398,6 +398,12 @@ function parseNote(raw){
   else if(!skip)ds.forEach(x=>free.push(x.d));
   want=ds.length?'':isFly?'fly':isBuy?'buy':'';
   const bcs=l.toUpperCase().match(BCRE)||[];
+  // รายการสินค้า "1. ชื่อรุ่น #ไซส์ / หนัง : สี / บาร์โค้ด" (26 ธ.ค. 69) · บาร์โค้ดขึ้นบรรทัดใหม่ = ต่อท้ายรายการก่อนหน้า
+  const num=l.match(/^\d{1,2}\s*[.)]\s*(?!\d)(.+)$/),bare=bcs.length&&!l.toUpperCase().replace(new RegExp(BCRE.source,'g'),'').replace(/[\s\/·,:\-]|BARCODE|บาร์โค้ด/g,'');
+  if(num&&(bcs.length||/#\s*\d/.test(l)||/\//.test(l))){prod.push(num[1]);item=prod.length-1}
+  else if(bare&&item>=0&&item===prod.length-1){prod[item]=prod[item].replace(/[\s\/]+$/,'')+' / '+bcs.join(' / ')}
+  else if(bcs.length&&!bare&&!LBL.test(l))prod.push(l);
+  else
   if((m=l.match(/^(?:(?:ชื่อ)?สินค้า(?:\s*ที่ซื้อ)?(?:\s*[:：\-]\s*|\s*)|(?:product|model|item|รุ่น)(?:\s*[:：\-]\s*|\s+))(.+)$/i)))prod.push(m[1]);
   else if(ITEM.test(l)&&!/^(?:address|add\.?|ที่อยู่|name|ชื่อ)/i.test(l)&&!/@/.test(l))prod.push(l);
   bcs.forEach(b=>{if(!prod.some(p=>p.toUpperCase().includes(b)))prod.push(b)})});
@@ -408,7 +414,7 @@ function parseNote(raw){
  o.notes={};for(const [k,v] of [['use',buy],['fl',fly]]){const h=v&&odd.find(x=>x[0]===+v);if(h)o.notes[k]=`โน้ตเขียนปี ${h[1]} · อ่านเป็น ${v.getFullYear()} ตรวจอีกครั้ง`}
  const air=[o.apt,o.flno].filter(Boolean).filter((v,i,a)=>!a.slice(0,i).some(x=>x.toUpperCase().replace(/\s/g,'').includes(v))).join(' ');if(air)o.air=air;delete o.apt;delete o.flno;
  if(prod.length)o.prod=[...new Set(prod)].join(' · ');
- if(!o.nat&&o.addr){const c=natFrom(o.addr);if(c){o.nat=c;o.notes.nat='เติมจากที่อยู่ · ตรวจอีกครั้ง'}}
+ if(!o.nat&&o.addr){const c=natFrom(o.addr)||(/(?<![A-Z])THAILAND(?![A-Z])|ประเทศไทย/i.test(o.addr)?'Thailand':'');if(c){o.nat=c;o.notes.nat=c==='Thailand'?'เติมจากที่อยู่ · ถ้าเป็นที่พักของต่างชาติ แก้ประเทศเอง':'เติมจากที่อยู่ · ตรวจอีกครั้ง'}}
  const src=prod.join(' ')||t,sp=/snake|python|งู/i.test(src)?'snake':/croc|จระเข้/i.test(src)?'croc':/snake|python|หนังงู/i.test(t)?'snake':/croc|จระเข้/i.test(t)?'croc':'';
  if(sp)o.sp=sp;const ty=typeOf(src,sp);if(ty)o.t=ty;
  return o}
@@ -567,6 +573,9 @@ function marks(){
 function unmark(id){const k=Object.keys(FIELDS).find(k=>FIELDS[k]===id);if(!k)return;(use.typed=use.typed||{})[k]=1;if(!use.marks)return;delete use.marks[k];const e=el(id),h=el(id+'-h');if(e)e.classList.remove('miss');if(h)h.textContent=''}
 document.addEventListener('input',e=>unmark(e.target.id));
 document.addEventListener('change',e=>unmark(e.target.id));
+// ช่องไม่บังคับ: โน้ตไม่ได้เขียนค่าไว้ = เว้นว่างเฉยๆ ไม่ถือว่าอ่านพลาด · แนบรูปพาสปอร์ต/รูปอื่นแล้ว ชื่อ พาสปอร์ต ประเทศ ยังเตือนตามเดิม
+const NOTEVAL={fl:/(?:flight\s*date|วันบิน|บินวันที่)[^\S\n]*[:：\-]?[^\S\n]*\S/i,air:/(?:airport|สนามบิน|เที่ยวบิน|flight(?!\s*date)(?:\s*no\.?)?)[^\S\n]*[:：\-][^\S\n]*\S/i,name:/(?:name|ชื่อ(?!สินค้า|รุ่น)(?:ลูกค้า)?)[^\S\n]*[:：\-][^\S\n]*\S/i,pass:/(?:passport|p\/p|พาสปอร์ต)(?:[^\S\n]*(?:no\.?|number|เลขที่))?[^\S\n]*[:：\-][^\S\n]*\S/i,nat:/(?:country|nationality|ประเทศ|สัญชาติ)[^\S\n]*[:：\-][^\S\n]*\S/i,addr:/(?:address|add\.|ที่อยู่)[^\S\n]*[:：\-][^\S\n]*\S/i,ch:/(?:e-?mail|อีเมล)[^\S\n]*[:：\-][^\S\n]*\S/i};
+const blankInNote=(k,note,photos)=>!!NOTEVAL[k]&&!!String(note||'').trim()&&!NOTEVAL[k].test(note)&&!(['name','pass','nat'].includes(k)&&Object.keys(photos||{}).length);
 let READING=false;
 async function readAll(){
  if(READING)return;READING=true;readUse();wipeUse();render();
@@ -603,7 +612,7 @@ async function readAll(){
   }
   if(permit){use.sp=permit.sp;use.t=permit.t;use.no=permit.no;use.fromPhoto=true;use.find=''}else{use.no='';marksNew.no=permitMsg}
   if(use.sp&&!TY[use.sp].includes(use.t))use.t=TY[use.sp][0];
-  for(const k of Object.keys(FIELDS))if(k!=='no'&&!use[k])marksNew[k]=marksNew[k]||'อ่านไม่ได้ · กรอกเอง';
+  for(const k of Object.keys(FIELDS))if(k!=='no'&&!use[k]&&!blankInNote(k,use.note,use.photos))marksNew[k]=marksNew[k]||'อ่านไม่ได้ · กรอกเอง';
  }catch(e){fail=e&&e.message==='lib'?'โหลดตัวอ่านไม่ได้ เช็กอินเทอร์เน็ตแล้วกดใหม่':(Object.keys(use.photos).length?'อ่านรูปไม่สำเร็จ กรอกเองได้':'อ่านโน้ตไม่สำเร็จ กรอกเองได้')}
  use.kinds=kinds;use.marks=marksNew;const n=Object.keys(marksNew).length;use.readMsg=fail||(n?`อ่านเสร็จ · มี ${n} ช่องให้ตรวจ (กรอบส้ม) · ตรวจทุกช่องก่อนยืนยัน`:'อ่านครบ · ตรวจทุกช่องก่อนยืนยัน');
  READING=false;render();go('a-use')}
