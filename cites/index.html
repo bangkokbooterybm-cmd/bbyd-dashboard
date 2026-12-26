@@ -622,7 +622,7 @@ async function readAll(){
       if(r.pass&&r.pass.length<8&&!marksNew.pass)marksNew.pass=`อ่านได้ ${r.pass.length} ตัว · ตรวจกับเล่ม`;
       if(r.name&&!r.sure&&!marksNew.name)marksNew.name='ตรวจตัวสะกดกับพาสปอร์ต';break}}
     for(const k of order('cites')){if(k===pk)continue;st('กำลังอ่านเลขใบ…');const r=await readPermit(w,use.photos[k]);
-     if(r.p){kinds[k]='cites';if(r.p.live)permit=r.p;else permitMsg=`ในรูปอ่านได้ ${r.p.no} ซึ่ง${stOf(r.p)} (${r.p.br}${r.p.use?' · ใช้ '+dmy(r.p.use):r.p.fl?' · บิน '+dmy(r.p.fl):''}) · ถ้าเลขบนใบไม่ตรง ให้พิมพ์ค้นเอง`;break}
+     if(r.p){kinds[k]='cites';if(r.p.live)permit=r.p;else permitMsg=`ในรูปอ่านได้ ${r.p.no} ซึ่ง${stOf(r.p)} (${r.p.br}${r.p.use||r.p.fl?' · ใช้ '+dmy(r.p.use||r.p.fl):''}) · ถ้าเลขบนใบไม่ตรง ให้พิมพ์ค้นเอง`;break}
      if(r.many){permitMsg='เลขในรูปตรงหลายใบ · เลือกเอง';break}
      permitMsg='อ่านเลขใบจากรูปไม่ได้ · เลือกเอง'}
    }finally{await w.terminate()}
@@ -687,7 +687,7 @@ function list8(sp,key,col){
  modal(`<h2>${TH[sp]} · ${T[0]} ${MTH[m-1]} ${String(y+543).slice(2)} <span>${Q(L)} ใบ</span></h2><div class="scr"><table class="ds fl" style="min-width:min(460px,78vw)"><tr><th>เลขใบ</th><th style="text-align:left">ประเภท</th><th>สาขา</th><th>${T[1]}</th></tr>${L.map(p=>`<tr><td><span class="lnk" data-a="${p.used?'cut':'detail'}" data-sp="${p.sp}" data-no="${esc(p.no)}">${esc(sno(p,8))}</span></td><td class="l">${esc(p.t)}${p.q>1?' ×'+p.q:''}</td><td>${esc(p.br)}</td><td>${dmy(p[T[2]])}${col==='us'&&p.est?' *':''}</td></tr>`).join('')}</table></div>${col==='us'&&L.some(p=>p.est)?'<div class="note">* ในชีทไม่ได้ระบุวันใช้ บอร์ดประมาณจากใบก่อนหน้า</div>':''}`)}
 // ข้อ 9: รายละเอียดการตัดครั้งนั้น · ชื่อ พาสปอร์ต รูป ดึงจากหลังบ้านเฉพาะรหัสที่มีสิทธิ์
 let CUT=null;
-const cutRows=(p,c)=>[['วันที่ตัด',p.use?dmy(p.use):p.ud?dmy(p.ud)+(p.est?' (ประมาณ)':''):'–'],['สาขา',p.br],['ประเภทใบ',TH[p.sp]+' '+p.t]].concat(!c?[]:String(c.product||'').split(' | ').map((x,i)=>[i?'':'สินค้า',x]).concat([['บาร์โค้ด',c.barcodes],['ราคา',c.price],['ชื่อลูกค้า',c.name],['สัญชาติ · พาสปอร์ต',[c.nat,c.pass].filter(Boolean).join(' · ')],['เที่ยวบิน',[p.fl?dmy(p.fl):'',c.channel].filter(Boolean).join(' · ')],['คนตัด',c.cutter]]).filter(x=>x[1]));
+const cutRows=(p,c)=>[['วันที่ตัด',p.use?dmy(p.use):p.ud?dmy(p.ud)+(p.est?' (ประมาณ)':''):'–'],['สาขา',p.br],['ประเภทใบ',TH[p.sp]+' '+p.t]].concat(!c?[]:String(c.product||'').split(' | ').map((x,i)=>[i?'':'สินค้า',x]).concat([['บาร์โค้ด',c.barcodes],['ราคา',c.price],['ชื่อลูกค้า',c.name],['สัญชาติ · พาสปอร์ต',[c.nat,c.pass].filter(Boolean).join(' · ')],['เที่ยวบิน',[D_(c.fly)?dmy(D_(c.fly)):'',c.channel].filter(Boolean).join(' · ')],['คนตัด',c.cutter]]).filter(x=>x[1]));
 async function cutDetail(sp,no){
  const p=P.find(x=>x.sp===sp&&x.no===no);if(!p)return;
  let c=null,note='';
