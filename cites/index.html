@@ -135,7 +135,7 @@ const days=(a,b)=>Math.round((a-b)/864e5);
 const NOW=()=>D_(D.today);
 const Q=a=>a.reduce((n,p)=>n+p.q,0);
 const thY=y=>{if(y<100)y+=y>50?2500:2000;if(y>2400)y-=543;return y};   // นับเป็นชิ้นตามช่องจำนวนในใบ
-const sno=(p,n)=>p.sp==='snake'?p.no:'…'+p.no.slice(-(n||6));   // เลขใบงูโชว์เต็ม
+const sno=p=>p.no;   // เลขใบโชว์เต็มทุกจุด
 const thAt=s=>{const m=String(s).match(/^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/);return m?+m[3]+' '+MTH[m[2]-1]+' '+String(+m[1]+543).slice(2)+' · '+m[4]+' น.':s};
 const MTH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 function say(t,er){const m=document.getElementById('msg');m.textContent=t;m.className=er?'er':'';m.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>m.style.display='none',er?9000:5000)}
@@ -333,7 +333,7 @@ function pickList(){
  const ends=q.length>=4?L.filter(p=>!tail(p)):[];
  if(ends.length===1&&!L.some(p=>p.no===use.no)){use.no=ends[0].no;use.fromPhoto=false}
  const has=L.some(p=>p.no===use.no),dead=q&&!L.length?P.find(p=>p.no.toLowerCase().endsWith(q)):null;
- const blank=dead?`ใบ …${dead.no.slice(-6)} ${stOf(dead)} (${dead.br})`:!L.length?(q?'ไม่พบเลขใบ':'ไม่มีใบคงเหลือ'):q?`พบ ${L.length} ใบ · เลือกเลขใบ`:'– เลือกเลขใบ –';
+ const blank=dead?`ใบ ${dead.no} ${stOf(dead)} (${dead.br})`:!L.length?(q?'ไม่พบเลขใบ':'ไม่มีใบคงเหลือ'):q?`พบ ${L.length} ใบ · เลือกเลขใบ`:'– เลือกเลขใบ –';
  el('u-no').innerHTML=`<option value=""${has?'':' selected'}>${esc(blank)}</option>`+L.map(p=>`<option value="${esc(p.no)}" data-sp="${p.sp}" data-t="${esc(p.t)}"${p.no===use.no?' selected':''}>${esc(sno(p,10))} · ${q?TH[p.sp]+' '+p.t+' · ':''}${p.br} · หมด ${dmy(p.exp)}${p.q>1?' · '+p.q+' ชิ้น':''}</option>`).join('');
  if(has)pickNo();else brWarn();marks()}
 function pickNo(){const o=el('u-no').selectedOptions[0];use.no=el('u-no').value;
@@ -695,7 +695,7 @@ async function cutDetail(sp,no){
   if(j.ok)c=j;else note=j.e==='bad'?'สคริปต์หลังบ้านยังไม่อัปเดต จึงเห็นได้แค่ข้อมูลพื้นฐาน':(ERR[j.e]||ERR.server)}
  else note='ชื่อลูกค้า พาสปอร์ต และรูป เปิดได้เฉพาะรหัสที่มีสิทธิ์';
  CUT={p,c,pics:[]};
- modal(`<h2>การตัดใบ ${esc(sno(p,8))} <span>${esc(p.no)}</span></h2><div class="scr"><table class="ds dt" style="min-width:min(500px,78vw)">${cutRows(p,c).map(([k,v])=>`<tr><th>${k}</th><td>${esc(v||'–')}</td></tr>`).join('')}</table><div class="ph9" id="ph9"></div>${note?`<div class="note">${esc(note)}</div>`:''}</div>`);
+ modal(`<h2>การตัดใบ <span>${esc(p.no)}</span></h2><div class="scr"><table class="ds dt" style="min-width:min(500px,78vw)">${cutRows(p,c).map(([k,v])=>`<tr><th>${k}</th><td>${esc(v||'–')}</td></tr>`).join('')}</table><div class="ph9" id="ph9"></div>${note?`<div class="note">${esc(note)}</div>`:''}</div>`);
  const act=[...document.querySelectorAll('.modal .act')].pop();act.querySelector('[data-close]').classList.replace('pri','sec');act.insertAdjacentHTML('beforeend','<button class="pri" data-a="cutsave" style="margin-left:8px">บันทึกรูป</button>');
  if(c&&c.hasPics){const box=el('ph9');box.textContent='กำลังโหลดรูป…';const j=await call('photo',{sp,no});if(!CUT||CUT.p!==p||!document.body.contains(box))return;
   if(!j.ok){box.textContent=ERR[j.e]||ERR.server;return}
