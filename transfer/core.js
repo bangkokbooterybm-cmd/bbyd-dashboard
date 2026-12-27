@@ -6,7 +6,7 @@ var BBY = (function () {
   var MAX_BACKDATE = 7;
   // ชนิดสาขา กำหนดวันเตือน · Riverside Plaza และ Event Hub ยังเป็นการเดา รอยืนยัน
   var BRANCHES = {
-    bkk: ['Head Office', 'Gaysorn Shop', 'Icon Siam Shop', 'Terminal 21 Shop', 'Paragon Lady', 'Paragon Men', 'Central Chidlom Men', 'Zen Men', 'Zen Lady', 'Siam Takashimaya Lady', 'Riverside Plaza Shop', 'Central World Event', 'Terminal Rama3 Shop', 'Terminal 21 Event', 'Event Hub'],
+    bkk: ['Head Office', 'Gaysorn Shop', 'Icon Siam Shop', 'Terminal 21 Shop', 'Paragon Lady', 'Paragon Men', 'Central Chidlom Men', 'Zen Men', 'Zen Lady', 'Siam Takashimaya Lady', 'Riverside Plaza Shop', 'Central World Event', 'Terminal Rama3 Shop', 'Event Hub'],
     upc: ['Porto De Phuket Shop', 'HuaHin Naresdamri Shop', 'Turtle Village Shop', 'Samui Airport Shop', 'Samui Lady', 'Phuket Central Event', 'Phuket Central Men', 'Phuket Central Lady', 'Patong Central Lady', 'Patong Central Men', 'Jungceylon Plaza Shop', 'Jungceylon Plaza Event', 'Terminal Pattaya Event'],
     online: ['Website', 'Shopee', 'Lazada', 'Facebook', 'Line Official', 'Online to Offline', 'Central Online'],
     office: ['กองละคร2', 'กองละคร4', 'Marketing Store', 'Woolrich Consign'],
