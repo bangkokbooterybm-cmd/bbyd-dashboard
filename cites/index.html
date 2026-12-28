@@ -83,7 +83,7 @@ nav a.on{background:#2a6a50;opacity:1;box-shadow:inset 4px 0 #C9A24A}nav a em{fo
 .pmx th,.pmx td{border:1px solid #efe8d8;text-align:center;padding:5px 3px}.pmx th{background:#154734;color:#fff;font-size:12px}.pmx th.br{background:#f3efe4;color:#154734;text-align:left;padding-left:8px;font-size:13px}.pmx td{font:700 16px "Crimson Text",serif;color:#a39e92;white-space:nowrap}.pmx td.lo{background:#fbe3e0;color:#1F2622;font-size:19px}.pmx td.sep{border-left:2px solid #154734}
 .sides{display:grid;grid-template-columns:1fr 1fr;gap:16px}.side{border:1px solid #E3D9C4;border-radius:14px;background:#fff;padding:12px 14px}.side h4{font-size:17px}.side .f{grid-template-columns:110px 90px;gap:5px 10px}.side .f input{text-align:right}.side .f .wide{width:150px;text-align:left}
 .lot td,.lot th{padding:4px 6px;border-bottom:1px solid #efe8d8;text-align:left}.lot th{color:#6F6A5F;font-size:12px}
-.cal1{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal1 i{font-style:normal;min-height:58px;border-radius:8px;border:1px solid #efe8d8;background:#fff;padding:3px 7px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}.cal1 i.e,.cal1 i.dw{border:0;background:none;min-height:0;cursor:default;text-align:center;color:#6F6A5F;font-size:12px;display:block}.cal1 u{text-decoration:none;font-size:11px;color:#8a857a}.cal1 b{font-size:14px;text-align:center}.cal1 .l1{background:#e3efe7}.cal1 .l2{background:#b5d4c0}.cal1 .l3{background:#5f9c7a;color:#fff}.cal1 .l4{background:#154734;color:#fff}.cal1 .l3 u,.cal1 .l4 u{color:#e3efe7}.cal1 .sel{outline:3px solid #C9A24A}
+.cal1{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal1 i{font-style:normal;min-height:58px;border-radius:8px;border:1px solid #efe8d8;background:#fff;padding:3px 7px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}.cal1 i.e,.cal1 i.dw{border:0;background:none;min-height:0;cursor:default;text-align:center;color:#6F6A5F;font-size:12px;display:block}.cal1 u{text-decoration:none;font-size:11px;color:#8a857a}.cal1 b{display:block;font-size:11px;font-weight:400;line-height:1.2}.cal1 b span{display:flex;justify-content:space-between;gap:2px;white-space:nowrap}.cal1 b em{font-style:normal;font-weight:700;font-size:12px}.cal1 .l1{background:#e3efe7}.cal1 .l2{background:#b5d4c0}.cal1 .l3{background:#5f9c7a;color:#fff}.cal1 .l4{background:#154734;color:#fff}.cal1 .l3 u,.cal1 .l4 u{color:#e3efe7}.cal1 .sel{outline:3px solid #C9A24A}
 .mt2 th,.mt2 td{border-bottom:1px solid #efe8d8;text-align:right;padding:4px 9px}.mt2 th{background:#154734;color:#fff;font-size:12px;text-align:center}.mt2 td:first-child{text-align:left;color:#154734;font-weight:700}.mt2 td.red{color:#b3261e;font-weight:700}.mt2 input{width:56px;text-align:right;padding:1px 6px;font-size:13px}.ok-t{color:#2e8b57;font-weight:700;display:inline-block;width:16px}.mt2 .sep{border-left:2px solid #154734}
 .lot input,.lot select{width:100%}
 .burger{display:none}
@@ -98,7 +98,7 @@ main{padding:12px 10px 30px}header{flex-wrap:wrap;gap:8px}h1{font-size:21px}.hs{
 .card{padding:12px 10px;overflow-x:auto}.k2>div{flex-wrap:wrap}
 .rq{grid-template-columns:1fr 1fr}.f{grid-template-columns:105px minmax(0,1fr)}.ph{grid-template-columns:repeat(3,minmax(0,1fr))}
 #a-recv>div{flex-wrap:wrap}#a-recv select,#a-recv input{max-width:100%}.act{flex-wrap:wrap}
-.card .use{grid-template-columns:minmax(0,1fr)!important}.cal1{grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:2px}.cal1 i{min-width:0;padding:2px!important}.cal1 b{font-size:11px}
+.card .use{grid-template-columns:minmax(0,1fr)!important}.cal1{grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:2px}.cal1 i{min-width:0;padding:2px 1px!important}.cal1 b{font-size:7.5px;letter-spacing:-.2px}.cal1 b span{gap:1px}.cal1 b em{font-size:9px}
 .lot,.lot tbody{display:block;min-width:0!important}.lot tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #e3d9c4;padding:6px 0}.lot tr:first-child{display:none}.lot td{border:0!important}.lot td:first-child{grid-column:1/-1}
 .lot td:nth-child(2)::before{content:'เลขใบแรก';display:block;font-size:11px;color:#6F6A5F}.lot td:nth-child(3)::before{content:'เลขใบสุดท้าย';display:block;font-size:11px;color:#6F6A5F}
 .modal{padding:8px}.modal>div{max-width:100%}#msg{left:10px;right:10px}
@@ -163,7 +163,7 @@ async function load(first,keep){
  const j=await call('read');
  if(!j.ok){if(['bad','off','nocites'].includes(j.e))ls.del(K);if(D&&!first){say(ERR[j.e]||ERR.server,1);return false}login(ERR[j.e]||ERR.server);return false}
  ls.set(K,code);D=j;LOADED=Date.now();
- P=D.permits.map(a=>({sp:a[0],no:a[1],t:a[2],iss:D_(a[3]),exp:D_(a[4]),st:a[5],fl:D_(a[6]),br:a[7]||'HQOF',use:D_(a[8]),book:a[9],pic:a[10],q:a[11]||1,ship:!!a[12],mo:a[13]||'',pb:a[14]||''}));
+ P=D.permits.map(a=>({sp:a[0],no:a[1],t:a[2],iss:D_(a[3]),exp:D_(a[4]),st:a[5],fl:D_(a[6]),br:a[7]||'HQOF',use:D_(a[8]),book:a[9],pic:a[10],q:a[11]||1,ship:!!a[12],mo:a[13]||'',pb:a[14]||'',ask:String(a[15]||'').split(',').filter(Boolean)}));
  const prev={};
  P.forEach(p=>{p.used=p.st==='ใช้ไปแล้ว';p.live=(p.st==='ปกติ'||p.st==='ใกล้หมดอายุ')&&(!p.exp||p.exp>=NOW());if(!p.live)p.q=1;p.ud=p.use||p.fl;p.est=false;
   if(!p.used)return;
@@ -256,7 +256,7 @@ function calendar2(S){
  P.forEach(p=>{if(p.used&&p.ud&&p.ud>=first&&p.ud<=now){if(p.est)un.push(p);else (by[p.ud.getDate()]=by[p.ud.getDate()]||[]).push(p)}});
  const tot=Object.values(by).reduce((n,a)=>n+a.length,0),mx=Math.max(1,...Object.values(by).map(a=>a.length)),top=Object.keys(by).find(d=>by[d].length===mx);
  let c=['อา','จ','อ','พ','พฤ','ศ','ส'].map(x=>`<i class="dw">${x}</i>`).join('')+'<i class="e"></i>'.repeat(first.getDay());
- for(let d=1;d<=last.getDate();d++){const a=by[d]||[],n=a.length,lv=n?Math.min(4,1+Math.floor(3*n/mx)):0,cr=a.filter(p=>p.sp==='croc').length;c+=`<i class="l${lv}${d===DAY?' sel':''}" data-day="${d}"><u>${d}</u><b>${n?'จ '+cr+' · ง '+(n-cr):''}</b></i>`}
+ for(let d=1;d<=last.getDate();d++){const a=by[d]||[],n=a.length,lv=n?Math.min(4,1+Math.floor(3*n/mx)):0,cr=a.filter(p=>p.sp==='croc').length;c+=`<i class="l${lv}${d===DAY?' sel':''}" data-day="${d}"><u>${d}</u><b>${n?`<span>Crocodile<em>${cr}</em></span><span>Python<em>${n-cr}</em></span>`:''}</b></i>`}
  const L=DAY==='un'?un:DAY?by[DAY]||[]:null;
  return `<section class="card" id="s-cal"><h2>ยอดใช้รายวัน · ${MTH[now.getMonth()]} ${String(now.getFullYear()+543).slice(2)} <span>เฉลี่ย ${(tot/now.getDate()).toFixed(1)} ใบ/วัน · สูงสุด ${mx} ใบ (วันที่ ${top})</span>${un.length?`<button data-day="un">ยังไม่ระบุวัน ${un.length} ใบ</button>`:''}</h2><div class="use" style="grid-template-columns:640px 1fr"><div class="cal1">${c}</div><div style="max-height:380px;overflow:auto">${L?`<table class="ds fl"><tr><th>เลขใบ</th><th style="text-align:left">ชนิด · ประเภท</th><th>สาขา</th></tr>${L.map(p=>`<tr><td><span class="lnk" data-a="cut" data-sp="${p.sp}" data-no="${esc(p.no)}">${esc(p.no)}</span></td><td class="l">${TH[p.sp]} ${esc(p.t)}</td><td>${esc(p.br)}</td></tr>`).join('')}</table>`:'<div class="note">กดวันในปฏิทินเพื่อดูใบและสาขา</div>'}</div></div></section>`}
 function monthly2(S){
@@ -659,20 +659,22 @@ document.addEventListener('click',e=>{if(e.target.closest('#u-read'))readAll()})
 const LEAD=30; // วันรอใบหลังยื่นขอ
 const shortN=(S,b)=>SPS.reduce((n,s)=>n+TY[s].reduce((m,t)=>m+Math.max(0,(D.min[b][s][t]||0)-S.H(b,s,t)),0),0);
 function matrix5(S){
- const from=new Date(S.now-90*864e5),used={};P.forEach(p=>{if(p.used&&p.ud&&p.ud>=from&&p.ud<=S.now)used[p.br+'|'+p.sp+'|'+p.t]=1});
+ const from=new Date(S.now-90*864e5),used={};P.forEach(p=>{if(p.used&&p.ud&&p.ud>=from&&p.ud<=S.now)p.ask.forEach(b=>used[b+'|'+p.sp+'|'+p.t]=1)});
  const L=Object.keys(D.min).filter(b=>b!=='HQOF').sort((a,b)=>shortN(S,b)-shortN(S,a));
  const other={};S.live.forEach(p=>{if(!D.min[p.br])other[p.br]=(other[p.br]||0)+p.q});const odd=Q(S.live.filter(p=>!TY[p.sp].includes(p.t)));
  const row=b=>{const hq=b==='HQOF';return `<tr class="${hq?'hq':''}"><th class="br" data-br="${esc(b)}">${esc(b)}</th>${SPS.map(s=>TY[s].map((t,i)=>{const h=S.H(b,s,t),d=(D.min[b][s][t]||0)-h,red=!hq&&!h&&used[b+'|'+s+'|'+t];return `<td class="${red?'out':''}${i||s==='croc'?'':' sep'}">${hq?(h?'มี '+h:''):d>0?'ขาด '+d:red?'0':''}</td>`}).join('')).join('')}<td class="all sep">${Q(S.live.filter(p=>p.br===b))}</td></tr>`};
  return `<section class="card" id="s-br"><h2>สาขาขาดใบอะไร <span>ตัวแดง = สาขามี 0 ใบ แต่ใช้ประเภทนี้ใน 90 วัน · HQOF เป็นคลังกลาง ไม่นับขาด · กดชื่อสาขาดูรายการใบ</span>${D.level.edit?'<button class="pri" data-go="a-move">เสนอกระจายจาก HQOF</button>':''}</h2><div class="sx"><table class="mx5" style="width:100%"><tr><th rowspan="2" style="text-align:left;padding-left:8px">สาขา</th><th colspan="11">จระเข้</th><th colspan="5" class="sep">งู</th><th rowspan="2" class="sep">มีทั้งหมด</th></tr><tr>${CT.map(t=>`<th>${t}</th>`).join('')}${ST.map((t,i)=>`<th class="${i?'':'sep'}">${t}</th>`).join('')}</tr>${D.min.HQOF?row('HQOF'):''}${L.map(row).join('')}</table></div>${Object.keys(other).length||odd?`<div class="note">ไม่อยู่ในตาราง: ${Object.entries(other).map(([b,n])=>esc(b)+' '+n+' ใบ').join(' · ')}${odd?' · ประเภทไม่ตรงรายการ '+odd+' ใบ':''}</div>`:''}</section>`}
 const wide=()=>{const m=[...document.querySelectorAll('.modal')].pop();if(m)m.classList.add('wide')};
+// ใครเป็นคนเขียนใบให้สาขานี้ (สาขาที่ถือใบ ≠ สาขาที่ขอ)
+const writers=(U,b)=>{const w={};U.forEach(p=>{if(p.br!==b){const k=p.br==='HQOF'?'HQ':p.br;w[k]=(w[k]||0)+p.q}});return Object.entries(w).sort((x,y)=>y[1]-x[1]).map(([k,n])=>esc(k)+' เขียนให้ '+n).join(' · ')};
 function branch5(b){
  const S=stats(),f=new Date(2099,0,1),L=S.live.filter(p=>p.br===b);
  const types=s=>[...TY[s],...new Set(L.filter(p=>p.sp===s&&!TY[s].includes(p.t)).map(p=>p.t))];
  const g=SPS.flatMap(s=>types(s).map(t=>({s,t,L:L.filter(p=>p.sp===s&&p.t===t).sort((x,y)=>(x.exp||f)-(y.exp||f))}))).filter(x=>x.L.length).sort((a,b)=>(a.L[0].exp||f)-(b.L[0].exp||f));
- const from=new Date(S.now-90*864e5),hq=b==='HQOF',U=P.filter(p=>p.used&&p.br===b&&p.ud&&p.ud>=from&&p.ud<=S.now);
+ const from=new Date(S.now-90*864e5),hq=b==='HQOF',U=P.filter(p=>p.used&&p.ask.includes(b)&&p.ud&&p.ud>=from&&p.ud<=S.now),who=writers(U,b);
  const nums=!D.min[b]?[]:SPS.flatMap(s=>TY[s].map(t=>[TH[s]+' '+t,S.H(b,s,t),D.min[b][s][t]||0,Q(U.filter(p=>p.sp===s&&p.t===t))])).filter(x=>x[1]||x[2]||x[3]);
  const info=nums.length?`<table class="ds" style="width:100%;margin-bottom:12px"><tr><th style="text-align:left">ประเภท</th><th>มี</th><th>ขั้นต่ำ</th><th>ใช้ 90 วัน</th>${hq?'':'<th>ขาด</th>'}</tr>${nums.map(([n,h,q,u])=>`<tr><td class="l">${n}</td><td>${h}</td><td>${q}</td><td>${u}</td>${hq?'':`<td>${q>h?'<b>'+(q-h)+'</b>':'–'}</td>`}</tr>`).join('')}</table>`:'';
- modal(`<h2>${esc(b)} <span>มี ${Q(L)} ใบ${D.min[b]&&!hq?' · ขาด '+shortN(S,b)+' ใบ':''} · ใช้ 90 วัน ${Q(U)} ใบ · กดเลขใบดูรายละเอียด</span></h2><div class="scr">${info}<div class="b5">${g.map(x=>`<div><h4>${TH[x.s]} ${esc(x.t)}<em>${Q(x.L)} ใบ</em></h4><table class="ds" style="width:100%">${x.L.map(p=>`<tr><td class="l"><code class="lnk" data-a="detail" data-sp="${p.sp}" data-no="${esc(p.no)}" title="${esc(p.no)}">${esc(sno(p,8))}</code>${p.q>1?' ×'+p.q:''}</td><td${p.exp&&days(p.exp,S.now)<=45?' style="color:#b3261e;font-weight:700"':''}>${dmy(p.exp)}</td></tr>`).join('')}</table></div>`).join('')||'<div class="note">ไม่มีใบคงเหลือ</div>'}</div></div>`);wide()}
+ modal(`<h2>${esc(b)} <span>มี ${Q(L)} ใบ${D.min[b]&&!hq?' · ขาด '+shortN(S,b)+' ใบ':''} · ใช้ 90 วัน ${Q(U)} ใบ${who?' · '+who:''} · กดเลขใบดูรายละเอียด</span></h2><div class="scr">${info}<div class="b5">${g.map(x=>`<div><h4>${TH[x.s]} ${esc(x.t)}<em>${Q(x.L)} ใบ</em></h4><table class="ds" style="width:100%">${x.L.map(p=>`<tr><td class="l"><code class="lnk" data-a="detail" data-sp="${p.sp}" data-no="${esc(p.no)}" title="${esc(p.no)}">${esc(sno(p,8))}</code>${p.q>1?' ×'+p.q:''}</td><td${p.exp&&days(p.exp,S.now)<=45?' style="color:#b3261e;font-weight:700"':''}>${dmy(p.exp)}</td></tr>`).join('')}</table></div>`).join('')||'<div class="note">ไม่มีใบคงเหลือ</div>'}</div></div>`);wide()}
 function ten(S){
  const B=canShip(),L=S.live.filter(p=>p.exp&&!p.ship).sort((a,b)=>a.exp-b.exp).slice(0,10),SH=S.live.filter(p=>p.ship).sort((a,b)=>(a.exp||9e15)-(b.exp||9e15));
  const head='<tr><th>วันหมดอายุ</th><th>ประเภท</th><th>สาขา</th><th>เหลือ</th><th>เลขใบ</th>';
@@ -693,15 +695,16 @@ function stock7(S){
 let ALLBR=false;
 function br7(S){
  const from=new Date(S.now-90*864e5),brs=Object.keys(D.min).filter(b=>b!=='HQOF');
- const L=brs.map(b=>{const used=Q(P.filter(p=>p.used&&p.br===b&&p.ud&&p.ud>=from&&p.ud<=S.now)),have=Q(S.live.filter(p=>p.br===b)),miss=[];
+ const U=P.filter(p=>p.used&&p.ud&&p.ud>=from&&p.ud<=S.now),noAsk=Q(U.filter(p=>!p.ask.length));
+ const L=brs.map(b=>{const used=Q(U.filter(p=>p.ask.includes(b))),cut=Q(U.filter(p=>p.br===b)),have=Q(S.live.filter(p=>p.br===b)),miss=[];
   SPS.forEach(s=>TY[s].forEach(t=>{const sh=Math.max(0,(D.min[b][s][t]||0)-S.H(b,s,t));if(sh)miss.push([sh,s,t])}));
-  return{b,used,short:miss.reduce((n,x)=>n+x[0],0),miss:miss.sort((x,y)=>y[0]-x[0]),days:used?Math.floor(have/(used/90)):null}}).filter(x=>x.short);
+  return{b,used,short:miss.reduce((n,x)=>n+x[0],0),miss:miss.sort((x,y)=>y[0]-x[0]),days:cut?Math.floor(have/(cut/90)):null}}).filter(x=>x.short);
  // เรียงตามยอดใช้ใบ 90 วัน (แทนยอดขายสินค้าที่ต้องใช้ใบ)
  const on=L.filter(x=>x.used).sort((x,y)=>y.used-x.used||x.days-y.days),off=L.filter(x=>!x.used).sort((x,y)=>y.short-x.short);
  const what=x=>SPS.map(s=>{const m=x.miss.filter(v=>v[1]===s);return m.length?TH[s]+' '+m.map(v=>v[2]+' <b>'+v[0]+'</b>').join(' · '):''}).filter(Boolean).join(' &nbsp;|&nbsp; ');
  const tab=a=>`<div class="sx"><table class="ds"><tr><th style="text-align:left">สาขา</th><th style="text-align:left">พอใช้อีก</th><th style="text-align:left">ต้องส่งอะไร กี่ใบ</th></tr>${a.map(x=>`<tr><td class="l"><span class="lnk" data-br="${esc(x.b)}">${esc(x.b)}</span></td><td class="l days ${x.days!=null&&x.days<=30?'bad':''}">${x.days==null?'–':x.days+' วัน'}</td><td class="l">${what(x)}</td></tr>`).join('')}</table></div>`;
  return `<section class="card brx"><style>.brx table{width:100%}.brx td,.brx th{padding:7px 8px}.brx td:nth-child(-n+2),.brx th:nth-child(-n+2){width:110px;white-space:nowrap}.brx .days{font-weight:700}.brx .days.bad{color:#b3261e}.brx summary{cursor:pointer;margin-top:10px;color:#154734;font-weight:700}</style>
- <h2>ต้องส่งใบไปสาขาไหน <span>${on.length} หน้าร้านที่ต่ำกว่าขั้นต่ำและใช้ใบใน 90 วัน · ใช้ใบมากสุดอยู่บน · กดชื่อสาขาดูตัวเลขและใบที่มี</span></h2>${on.length?tab(on):'<div class="note">ไม่มีสาขาที่ต้องส่ง</div>'}${off.length?`<details><summary>ควรทบทวนขั้นต่ำ · ${off.length} สาขาไม่ได้ใช้ใบเลย 90 วัน</summary>${tab(off)}</details>`:''}</section>`}
+ <h2>ต้องส่งใบไปสาขาไหน <span>${on.length} หน้าร้านที่ต่ำกว่าขั้นต่ำและใช้ใบใน 90 วัน · ใช้ใบมากสุดอยู่บน · กดชื่อสาขาดูตัวเลขและใบที่มี</span></h2>${on.length?tab(on):'<div class="note">ไม่มีสาขาที่ต้องส่ง</div>'}${off.length?`<details><summary>ควรทบทวนขั้นต่ำ · ${off.length} สาขาไม่ได้ใช้ใบเลย 90 วัน</summary>${tab(off)}</details>`:''}<div class="note">ยอดใช้ 90 วันนับตามสาขาที่ขอ · ไม่ระบุสาขา ${noAsk} จาก ${Q(U)} ใบ</div></section>`}
 function model7(){
  const m=D.models;
  return `<section class="card"><h2>รุ่นที่ใช้ใบมากสุดเดือนนี้ <span>นับเฉพาะใบที่ตัดผ่านบอร์ด</span></h2>${m&&m.length?`<table class="ds" style="width:100%"><tr><th style="text-align:left">รุ่น</th><th style="text-align:left">ประเภทใบ</th><th>ใช้ไป</th></tr>${m.map(x=>`<tr><td class="l">${esc(x[0])}</td><td class="l">${TH[x[1]]} ${esc(x[2])}</td><td>${x[3]} ใบ</td></tr>`).join('')}</table>`:'<div class="note">ยังไม่มีข้อมูลรุ่น จะขึ้นเมื่อมีการตัดใบผ่านบอร์ดพร้อมชื่อสินค้า</div>'}</section>`}
