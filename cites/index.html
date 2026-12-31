@@ -262,7 +262,7 @@ function calendar2(S){
  const fwd=un.filter(p=>p.use||p.fl).length,unL=[fwd?'ลงวันล่วงหน้า '+fwd+' ใบ':'',un.length-fwd?'ไม่มีวัน '+(un.length-fwd)+' ใบ':''].filter(Boolean).join(' · ');
  // นับตามสาขาที่ขอใบ กติกาเดียวกับยอดใช้ 90 วัน · ใบที่ไม่ระบุสาขาไม่นับ (พี่โจ้ 30 ธ.ค. 69)
  const U5={};P.forEach(p=>{if(p.spent&&p.ud&&p.ud>=first&&p.ud<=now)new Set(p.ask).forEach(b=>U5[b]=(U5[b]||0)+p.q)});const T5=Object.keys(U5).sort((a,b)=>U5[b]-U5[a]||a.localeCompare(b)).slice(0,5);
- return `<section class="card" id="s-cal"><h2>ยอดใช้รายวัน · ${MTH[now.getMonth()]} ${String(now.getFullYear()+543).slice(2)} <span>เฉลี่ย ${(tot/now.getDate()).toFixed(1)} ใบ/วัน · สูงสุด ${mx} ใบ (วันที่ ${top})</span>${un.length?`<button data-day="un">${unL}</button>`:''}</h2><div class="dayx"><div class="cal1">${c}</div><div class="dayr"><div>${L?`<div class="dh1">${DAY==='un'?'ยังไม่ระบุวัน':DAY+' '+MTH[now.getMonth()]} · ${L.length} ใบ</div>`:''}<div class="dayl">${L?L.map(p=>`<div class="dayi"><span class="lnk" data-a="cut" data-sp="${p.sp}" data-no="${esc(p.no)}">${esc(p.no)}</span><small>${esc(p.br)} · ${TH[p.sp]} ${esc(p.t)}</small></div>`).join(''):'<div class="note">กดวันในปฏิทินเพื่อดูใบและสาขา</div>'}</div><div class="top5"><div class="dh1">5 สาขาที่ใช้มากสุดเดือนนี้</div>${T5.map(b=>`<p><span>${esc(b)}</span><b>${U5[b]} ใบ</b></p>`).join('')||'<div class="note">ยังไม่มีใบที่ระบุสาขาที่ขอ</div>'}</div></div></div></div></section>`}
+ return `<section class="card" id="s-cal"><h2>ยอดใช้รายวัน · ${MTH[now.getMonth()]} ${String(now.getFullYear()+543).slice(2)} <span>เฉลี่ย ${(tot/now.getDate()).toFixed(1)} ใบ/วัน · สูงสุด ${mx} ใบ (วันที่ ${top})</span>${un.length?`<button data-day="un">${unL}</button>`:''}</h2><div class="dayx"><div class="cal1">${c}</div><div class="dayr"><div>${L?`<div class="dh1">${DAY==='un'?unL||'0 ใบ':DAY+' '+MTH[now.getMonth()]+' · '+L.length+' ใบ'}</div>`:''}<div class="dayl">${L?L.map(p=>`<div class="dayi"><span class="lnk" data-a="cut" data-sp="${p.sp}" data-no="${esc(p.no)}">${esc(p.no)}</span><small>${esc(p.br)} · ${TH[p.sp]} ${esc(p.t)}</small></div>`).join(''):'<div class="note">กดวันในปฏิทินเพื่อดูใบและสาขา</div>'}</div><div class="top5"><div class="dh1">5 สาขาที่ใช้มากสุดเดือนนี้</div>${T5.map(b=>`<p><span>${esc(b)}</span><b>${U5[b]} ใบ</b></p>`).join('')||'<div class="note">ยังไม่มีใบที่ระบุสาขาที่ขอ</div>'}</div></div></div></div></section>`}
 function monthly2(S){
  const E=D.level.edit,now=S.now,list=[];for(let i=-11;i<=2;i++)list.push(new Date(now.getFullYear(),now.getMonth()+i,1));
  const cells=(s,a,b)=>{const future=a>now,X=P.filter(p=>p.sp===s),alive=(p,t)=>p.iss&&p.iss<t&&!(p.used&&p.ud&&p.ud<t)&&!(p.exp&&p.exp<t);
@@ -293,8 +293,10 @@ function dailyData(){
  const S=stats(),u=D.usedToday||{};return {S,known:!!D.usedToday,croc:u.croc||0,snake:u.snake||0}}
 function dailyText(){
  const {S,croc,snake}=dailyData(),low=SPS.filter(s=>{const x=spStat(S,s);return x.low||x.today});
+ // ท่อน "รอเอกสารเพิ่มเติม" ขึ้นเฉพาะเมื่อมีคำขอค้าง (นับใบแบบเดียวกับหัว "คำขอค้าง · รอเข้า") · พี่โจ้ 31 ธ.ค. 69
+ const wait=S.open.reduce((a,r)=>a+(r.qty-r.received),0)>0;
  return [`จากข้อมูล บันทึกวันนี้ ${croc+snake} ใบ แบ่งเป็นจระเข้ ${croc} ใบ และงู ${snake} ใบค่ะ`,
-  'สถานะเอกสาร: '+(low.length?low.map(s=>`CITES ${TH[s]}เหลือ ${S.tot[s]} ใบ`+(S.cover[s]==null?'':` พอใช้ประมาณ ${Math.floor(S.cover[s])} วัน`)).join(' และ ')+' อยู่ระหว่างรอเอกสารเพิ่มเติมค่ะ':'ปัจจุบันจำนวน CITES ยังคงเพียงพอต่อการใช้งานระหว่างรอเอกสารเพิ่มเติมค่ะ'),
+  'สถานะเอกสาร: '+(low.length?low.map(s=>`CITES ${TH[s]}เหลือ ${S.tot[s]} ใบ`+(S.cover[s]==null?'':` พอใช้ประมาณ ${Math.floor(S.cover[s])} วัน`)).join(' และ ')+(wait?' อยู่ระหว่างรอเอกสารเพิ่มเติมค่ะ':'ค่ะ'):'ปัจจุบันจำนวน CITES ยังคงเพียงพอต่อการใช้งาน'+(wait?'ระหว่างรอเอกสารเพิ่มเติม':'')+'ค่ะ'),
   'แผนงาน: ยังคงดำเนินการตามแผนเดิมค่ะ'].join('\n')}
 document.addEventListener('input',e=>{if(e.target.id==='hs'){FD.q=e.target.value;showFound()}});
 document.addEventListener('focusin',e=>{if(e.target.id==='hs')showFound()});
