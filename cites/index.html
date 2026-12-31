@@ -678,7 +678,8 @@ const shortN=(S,b)=>SPS.reduce((n,s)=>n+TY[s].reduce((m,t)=>m+Math.max(0,(D.min[
 let GRAY=false;
 document.addEventListener('toggle',e=>{if(e.target.id==='lk-gray')GRAY=e.target.open},true);
 function matrix5(S){
- const from=new Date(S.now-90*864e5),used={};P.forEach(p=>{if(p.spent&&p.ud&&p.ud>=from&&p.ud<=S.now)p.ask.forEach(b=>used[b+'|'+p.sp+'|'+p.t]=1)});
+ const from=new Date(S.now-90*864e5),used={};// ใบที่ไม่ระบุสาขาที่ขอ นับเป็นของสาขาที่ถือใบ (HQOF ถือ = ของ HQOF) · คำนวณบนบอร์ดเท่านั้น (พี่โจ้ 31 ธ.ค. 69)
+ P.forEach(p=>{if(p.spent&&p.ud&&p.ud>=from&&p.ud<=S.now)(p.ask.length?p.ask:[p.br]).forEach(b=>used[b+'|'+p.sp+'|'+p.t]=1)});
  const R=[],G=[];
  SPS.forEach(s=>TY[s].forEach(t=>{const red=[],gray=[];
   Object.keys(D.min).filter(b=>b!=='HQOF').forEach(b=>{const h=S.H(b,s,t),d=Math.max(0,(D.min[b][s][t]||0)-h);if(!h&&used[b+'|'+s+'|'+t])red.push([b,d]);else if(d)gray.push([b,d])});
