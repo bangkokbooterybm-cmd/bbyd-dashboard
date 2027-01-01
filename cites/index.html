@@ -323,7 +323,7 @@ function render(){
  if(PG==='use'&&!E)PG='home';
  const head=`จระเข้พอใช้อีก ${S.cover.croc==null?'–':Math.floor(S.cover.croc)} วัน · งู ${S.cover.snake==null?'–':Math.floor(S.cover.snake)} วัน · ${S.short.length} สาขาต่ำกว่าขั้นต่ำ`;
  const old=P.filter(p=>p.used&&!p.use).length;
- const body={home:()=>home7(S),use:()=>useCard(S),br:()=>useFirst(S)+matrix5(S),type:()=>types7(S),flow:()=>requests(S)+(E?FLCSS+`<div class="g2 flg">${apply2(S)}${recv2(S)}</div>`+moveCard(S):''),stat:()=>calendar2(S)+monthly2(S)+(old?`<section class="card"><h2>ใบเก่า ${old.toLocaleString()} ใบ <span>บอร์ดไม่รู้ว่าลงบัญชีหรือยัง</span></h2></section>`:'')}[PG]();
+ const body={home:()=>home7(S),use:()=>useCard(S)+unbooked(S),br:()=>useFirst(S)+matrix5(S),type:()=>types7(S),flow:()=>requests(S)+(E?FLCSS+`<div class="g2 flg">${apply2(S)}${recv2(S)}</div>`+moveCard(S):''),stat:()=>calendar2(S)+monthly2(S)+(old?`<section class="card"><h2>ใบเก่า ${old.toLocaleString()} ใบ <span>บอร์ดไม่รู้ว่าลงบัญชีหรือยัง</span></h2></section>`:'')}[PG]();
  root.innerHTML=`<div class="app"><nav><div class="lg">B<small>CITES BOARD</small></div><button class="burger" data-a="burger">☰ เมนู</button><div class="me"><b>${esc(D.name)}</b>${E?'ทำรายการได้':'ดูอย่างเดียว'}</div>
  <div class="h">MENU</div>${PAGES.filter(([k])=>E||k!=='use').map(([k,n])=>`<a class="${k===PG?'on':''}" data-pg="${k}">${n}</a>`).join('')}
  <div class="ft"><button data-a="reload">↻ โหลดใหม่</button><button data-a="out">ออกจากระบบ</button></div></nav>
@@ -660,7 +660,7 @@ document.addEventListener('click',async ev=>{
  if(a==='daycopy'){const x=el('day-t');let ok=true;try{await navigator.clipboard.writeText(x.value)}catch(e){x.select();ok=document.execCommand('copy')}el('day-st').textContent=ok?'คัดลอกแล้ว':'คัดลอกไม่สำเร็จ เลือกข้อความแล้วกด Ctrl+C';return}
  if(a==='out'){ls.del(K);code='';D=null;login();return}
  if(a==='ship'){const m=b.closest('.modal');if(m)m.remove();for(const x of d.ids.split(',')){const c=x.indexOf(':');if(!await write('ship',{sp:x.slice(0,c),no:x.slice(c+1),on:d.on?1:0},d.on?'ติ๊กเป็นของ shipment แล้ว':'ยกเลิก shipment แล้ว'))break}return}
- if(a==='book'){if(!await pull())return;await write('book',{sp:d.sp,no:d.no},'บันทึกว่าลงบัญชีแล้ว');return}
+ if(a==='book'){readUse();if(!await pull())return;readUse();await write('book',{sp:d.sp,no:d.no},'บันทึกว่าลงบัญชีแล้ว');return}
  if(a==='reqdate'){const v=prompt('วันคาดว่าจะได้ (วว/ดด/ปปปป)');if(v)await write('reqset',{id:d.id,expected:v.trim()},'แก้วันคาดแล้ว');return}
  if(a==='reqcancel'){if(confirm('ยกเลิกคำขอนี้?'))await write('reqset',{id:d.id,cancel:1},'ยกเลิกคำขอแล้ว');return}
  if(a==='recvfrom'){const r=D.req.find(x=>x.id===d.id);F.rid=r.id;delete KEEP['#rc-rid'];LOT=[{t:r.species+'|'+r.type,a:'',b:''}];render();go('a-recv');return}
@@ -899,7 +899,7 @@ function model7(S){
 function unbooked(S){
  const E=D.level.edit;if(!S.unbooked.length)return '';
  return `<section class="card"><h2>ตัดแล้ว ยังไม่ลงบัญชี <span>${S.unbooked.length} ใบ</span></h2><table class="ds fl">${S.unbooked.slice(0,10).map(p=>`<tr><td><span class="lnk" data-a="cut" data-sp="${p.sp}" data-no="${esc(p.no)}">${esc(sno(p))}</span></td><td>${esc(p.br)}</td><td>ใช้ ${dm(p.use)}</td>${E?`<td><button data-a="book" data-sp="${p.sp}" data-no="${esc(p.no)}">ลงบัญชีแล้ว</button></td>`:''}</tr>`).join('')}</table></section>`}
-const home7=S=>`<div class="g2 top2">${model7(S)}${ten(S)}</div>`+stock7(S)+`${br7(S)}<div class="g2"><div>${shipBox(S)}</div><div>${unbooked(S)}</div></div>`;
+const home7=S=>`<div class="g2 top2">${model7(S)}${ten(S)}</div>`+stock7(S)+`${br7(S)}<div class="g2"><div>${shipBox(S)}</div></div>`;
 // ข้อ 8: รายการเบื้องหลังตัวเลขรายเดือน (ใช้เกณฑ์นับเดียวกับตาราง)
 function monthSets(sp,a,b){
  const X=P.filter(p=>p.sp===sp),alive=p=>p.iss&&p.iss<a&&!(p.used&&p.ud&&p.ud<a)&&!(p.exp&&p.exp<a),pool=X.filter(p=>alive(p)||(p.iss&&p.iss>=a&&p.iss<b));
